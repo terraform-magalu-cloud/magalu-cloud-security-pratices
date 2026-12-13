@@ -1,14 +1,23 @@
 package main
 
-__rego_metadata__ := {
-    "id": "MGC.NET.009", "title": "Ensure Security Groups disable default rules",
-    "description": "Detects 'mgc_network_security_groups' that do not set 'disable_default_rules = true'.", "severity": "MEDIUM", "category": "Network"
+import rego.v1
+
+__rego_metadata__ contains {
+	"id": "MGC.NET.009",
+	"title": "Ensure Security Groups disable default rules",
+	"description": "Detects 'mgc_network_security_groups' that do not set 'disable_default_rules = true'.",
+	"severity": "MEDIUM",
+	"category": "Network",
 }
 
 deny contains msg if {
-    resource := input.configuration.root_module.resources[_]
-    resource.type == "mgc_network_security_groups"
-    config := resource.expressions
-    object.get(config, "disable_default_rules", {"constant_value": false}).constant_value != true
-    msg := sprintf("Security Group '%s' does not explicitly set 'disable_default_rules = true'.", [resource.address])
+	resource_change := input.resource_changes[_]
+	resource_change.type == "mgc_network_security_groups"
+	resource_change.change.actions != ["delete"]
+	config := resource_change.change.after
+	is_object(config)
+
+	object.get(config, "disable_default_rules", false) != true
+
+	msg := sprintf("Security Group '%s' does not explicitly set 'disable_default_rules = true'.", [resource_change.address])
 }

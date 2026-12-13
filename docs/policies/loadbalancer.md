@@ -1,8 +1,8 @@
-# Loadbalancer Policies
+# Load Balancer Policies
 
 ## MGC.LB.001: Ensure external Load Balancers use TLS (HTTPS)
 
-**Severity:** !!! danger "HIGH"
+!!! danger "Severity: HIGH"
 
 **Category:** `Load Balancer`
 
@@ -14,7 +14,7 @@ Detects Load Balancers ('mgc_lbaas_network') with 'visibility = external' that d
 
 ## MGC.LB.002: Ensure TLS listeners have an associated certificate
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Load Balancer`
 
@@ -26,7 +26,7 @@ Detects listeners ('mgc_lbaas_network.listeners') with 'protocol = tls' that do 
 
 ## MGC.LB.003: Ensure Load Balancer backends have Health Checks
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Load Balancer`
 
@@ -38,7 +38,7 @@ Detects backends ('mgc_lbaas_network') that do not have a 'health_check_name' as
 
 ## MGC.LB.004: Ensure external Load Balancers have a Public IP
 
-**Severity:** !!! danger "HIGH"
+!!! danger "Severity: HIGH"
 
 **Category:** `Load Balancer`
 

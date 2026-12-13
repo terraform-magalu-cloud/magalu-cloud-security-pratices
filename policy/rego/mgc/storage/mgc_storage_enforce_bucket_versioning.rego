@@ -1,14 +1,24 @@
 package main
 
-__rego_metadata__ := {
-    "id": "MGC.STORAGE.008", "title": "Ensure versioning is enabled on Object Storage Buckets",
-    "description": "Detects 'mgc_object_storage_buckets' that do not have 'enable_versioning = true'.", "severity": "MEDIUM", "category": "Storage"
+import rego.v1
+
+__rego_metadata__ contains {
+	"id": "MGC.STORAGE.008",
+	"title": "Ensure versioning is enabled on Object Storage Buckets",
+	"description": "Detects 'mgc_object_storage_buckets' that do not have versioning enabled ('versioning = true' or legacy 'enable_versioning = true').",
+	"severity": "MEDIUM",
+	"category": "Storage",
 }
 
 deny contains msg if {
-    resource := input.configuration.root_module.resources[_]
-    resource.type == "mgc_object_storage_buckets"
-    config := resource.expressions
-    object.get(config, "enable_versioning", {"constant_value": false}).constant_value != true
-    msg := sprintf("Object Storage Bucket '%s' does not have versioning enabled ('enable_versioning = true').", [resource.address])
+	resource_change := input.resource_changes[_]
+	resource_change.type == "mgc_object_storage_buckets"
+	resource_change.change.actions != ["delete"]
+	config := resource_change.change.after
+	is_object(config)
+
+	object.get(config, "versioning", false) != true
+	object.get(config, "enable_versioning", false) != true
+
+	msg := sprintf("Object Storage Bucket '%s' does not have versioning enabled ('versioning = true').", [resource_change.address])
 }

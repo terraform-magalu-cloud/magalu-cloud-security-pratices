@@ -1,20 +1,29 @@
 package main
 
-__rego_metadata__ := {
-    "id": "MGC.NET.001", "title": "Public SSH access is not allowed",
-    "description": "Detects security group ingress rules that allow unrestricted access to SSH (port 22).",
-    "severity": "CRITICAL", "category": "Network"
+import rego.v1
+
+__rego_metadata__ contains {
+	"id": "MGC.NET.001",
+	"title": "Public SSH access is not allowed",
+	"description": "Detects security group ingress rules that allow unrestricted access to SSH (port 22).",
+	"severity": "CRITICAL",
+	"category": "Network",
 }
 
 deny contains msg if {
-    resource := input.configuration.root_module.resources[_]
-    resource.type == "mgc_network_security_groups_rules"
-    config := resource.expressions
-    config.direction.constant_value == "ingress"
-    config.protocol.constant_value == "tcp"
-    unrestricted_cidrs := {"0.0.0.0/0", "::/0"}
-    config.remote_ip_prefix.constant_value in unrestricted_cidrs
-    to_number(config.port_range_min.constant_value) <= 22
-    to_number(config.port_range_max.constant_value) >= 22
-    msg := sprintf("Resource '%s' exposes SSH (port 22) to the public internet.", [resource.address])
+	resource_change := input.resource_changes[_]
+	resource_change.type == "mgc_network_security_groups_rules"
+	resource_change.change.actions != ["delete"]
+	config := resource_change.change.after
+	is_object(config)
+
+	config.direction == "ingress"
+	config.protocol == "tcp"
+	config.remote_ip_prefix in {"0.0.0.0/0", "::/0"}
+	config.port_range_min != null
+	config.port_range_max != null
+	to_number(config.port_range_min) <= 22
+	to_number(config.port_range_max) >= 22
+
+	msg := sprintf("Resource '%s' exposes SSH (port 22) to the public internet.", [resource_change.address])
 }

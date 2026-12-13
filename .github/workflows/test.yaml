@@ -1,0 +1,56 @@
+name: Policy Tests & Docs Validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opa-test:
+    name: OPA Format & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup OPA
+        uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+
+      - name: Check Rego formatting
+        run: opa fmt --fail --diff policy/rego/mgc/
+
+      - name: Run OPA unit tests
+        run: opa test -v policy/rego/mgc/
+
+      - name: Validate shell test runner syntax
+        run: bash -n test/run_tests.sh
+
+  docs-validate:
+    name: Validate Docs Generation & MkDocs Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install MkDocs dependencies
+        run: pip install mkdocs mkdocs-material
+
+      - name: Generate policy docs
+        run: python3 scripts/generate_docs.py
+
+      - name: Build MkDocs site
+        run: mkdocs build --strict

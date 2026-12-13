@@ -56,15 +56,16 @@ markdown_extensions:
 
 # Navegação
 nav:
-  - Home: 
+  - Home:
     - Overview: index.md
     - Policies:
-        - Network: policies/network.md
-        - Storage: policies/storage.md
-        - VM: policies/vm.md
+        - Container Registry: policies/container_registry.md
         - Database: policies/database.md
         - Kubernetes: policies/kubernetes.md
         - Load Balancer: policies/loadbalancer.md
+        - Network: policies/network.md
+        - Storage: policies/storage.md
+        - VM: policies/vm.md
 
 # Configurações extras
 extra:

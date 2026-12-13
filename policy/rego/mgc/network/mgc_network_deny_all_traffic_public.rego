@@ -1,20 +1,27 @@
 package main
 
-__rego_metadata__ := {
-    "id": "MGC.NET.008", "title": "Block 'Allow All' public security rules",
-    "description": "Detects security rules that allow all traffic from all ports from the public internet.", "severity": "CRITICAL", "category": "Network"
+import rego.v1
+
+__rego_metadata__ contains {
+	"id": "MGC.NET.008",
+	"title": "Block 'Allow All' public security rules",
+	"description": "Detects security rules that allow all traffic from all ports from the public internet.",
+	"severity": "CRITICAL",
+	"category": "Network",
 }
 
-unrestricted_cidrs := {"0.0.0.0/0", "::/0"}
-
 deny contains msg if {
-    resource := input.configuration.root_module.resources[_]
-    resource.type == "mgc_network_security_groups_rules"
-    config := resource.expressions
-    config.direction.constant_value == "ingress"
-    config.remote_ip_prefix.constant_value in unrestricted_cidrs
-    not config.protocol
-    not config.port_range_min
-    not config.port_range_max
-    msg := sprintf("Security Group Rule '%s' allows unrestricted access (All Ports/All Protocols) from %s.", [resource.address, config.remote_ip_prefix.constant_value])
+	resource_change := input.resource_changes[_]
+	resource_change.type == "mgc_network_security_groups_rules"
+	resource_change.change.actions != ["delete"]
+	config := resource_change.change.after
+	is_object(config)
+
+	config.direction == "ingress"
+	config.remote_ip_prefix in {"0.0.0.0/0", "::/0"}
+	object.get(config, "protocol", null) == null
+	object.get(config, "port_range_min", null) == null
+	object.get(config, "port_range_max", null) == null
+
+	msg := sprintf("Security Group Rule '%s' allows unrestricted access (All Ports/All Protocols) from %s.", [resource_change.address, config.remote_ip_prefix])
 }

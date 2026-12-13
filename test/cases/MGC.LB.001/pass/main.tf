@@ -46,7 +46,7 @@ resource "mgc_lbaas_network" "lb_pass" {
     port         = 443
     protocol     = "tls" # PASS
     backend_name = "be"
-    
+
     # CORRECTION 3: Added required 'tls_certificate_name'.
     tls_certificate_name = "my-cert"
   }]

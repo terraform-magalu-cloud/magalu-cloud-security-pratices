@@ -54,24 +54,33 @@ Alternatively, you can use:
     choco install make git
     ```
 
-### 2. Installation and Initialization
+### 2. Installation and Setup
 
-After cloning the repository, run the following command in the project root. It will install all necessary tools (`tfenv`, `tflint`, `terraform-docs`, `pre-commit`) and set up the commit hooks.
+Install the tools required for developing and testing Rego policies and documentation:
 
-```bash
-make init
-```
+- [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa) (`opa test`, `opa fmt`)
+- [Conftest](https://www.conftest.dev/install/) (for running policies against Terraform JSON plans)
+- [Python 3](https://www.python.org/) and `mkdocs` (`make docs-deps`)
+- [pre-commit](https://pre-commit.com/) (`pre-commit install`)
 
-This command ensures you are using the correct Terraform version and that quality checks are run automatically before each commit.
+Run `make help` to see all available automation targets.
 
 ## Development Workflow
 
 1.  Fork the repository.
 2.  Create a new branch from `main`: `git checkout -b feat/your-feature-name`.
-3.  Make your changes to the code.
-4.  Use `make format` to format the code and documentation.
-5.  Stage your files (`git add .`) and commit your changes.
-6.  The `pre-commit` hooks will run automatically. If they fail, fix the issues and try committing again.
+3.  Add or update policies under `policy/rego/mgc/<domain>/`, along with unit tests (`*_test.rego`) and Terraform test cases under `test/cases/<POLICY_ID>/`.
+4.  Format Rego policies and regenerate documentation:
+    ```bash
+    make fmt
+    make docs-gen
+    ```
+5.  Run tests and pre-commit checks:
+    ```bash
+    make test-unit
+    make pre-commit
+    ```
+6.  Stage your files (`git add .`) and commit your changes following Conventional Commits.
 7.  Push your changes to your fork (`git push origin feat/your-feature-name`).
 8.  Open a Pull Request to the original repository.
 

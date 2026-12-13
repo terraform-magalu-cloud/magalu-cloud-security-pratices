@@ -2,31 +2,31 @@
 
 ## MGC.DB.001: Ensure minimum backup retention for DBaaS Instances
 
-**Severity:** !!! danger "HIGH"
+!!! danger "Severity: HIGH"
 
 **Category:** `Database`
 
 **Description:**
-Detects DBaaS instances ('mgc_dbaas_instances') with a backup retention period of less than 7 days.
+Detects DBaaS instances ('mgc_dbaas_instances') with backups disabled or a backup retention period of less than 7 days.
 
 **Source Code:** [mgc_db_instance_ensure_minimum_backup_retention.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/database/mgc_db_instance_ensure_minimum_backup_retention.rego)
 ---
 
 ## MGC.DB.002: Ensure minimum backup retention for DBaaS Clusters
 
-**Severity:** !!! danger "HIGH"
+!!! danger "Severity: HIGH"
 
 **Category:** `Database`
 
 **Description:**
-Detects DBaaS clusters ('mgc_dbaas_clusters') with a backup retention period of less than 7 days.
+Detects DBaaS clusters ('mgc_dbaas_clusters') with backups disabled or a backup retention period of less than 7 days.
 
 **Source Code:** [mgc_db_cluster_ensure_minimum_backup_retention.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/database/mgc_db_cluster_ensure_minimum_backup_retention.rego)
 ---
 
 ## MGC.DB.003: Disallow manual snapshots of DBaaS Instances
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Database`
 
@@ -38,7 +38,7 @@ Detects the use of manual snapshots ('mgc_dbaas_instances_snapshots'). Automated
 
 ## MGC.DB.004: Ensure DBaaS Parameter Groups have a description
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Database`
 
@@ -50,7 +50,7 @@ Detects DBaaS parameter groups ('mgc_dbaas_parameter_groups') created without a 
 
 ## MGC.DB.005: Ensure DBaaS Instances use custom Parameter Groups
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Database`
 
@@ -62,7 +62,7 @@ Detects DBaaS instances ('mgc_dbaas_instances') that do not specify a 'parameter
 
 ## MGC.DB.006: Ensure DBaaS Clusters use custom Parameter Groups
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Database`
 
@@ -70,5 +70,17 @@ Detects DBaaS instances ('mgc_dbaas_instances') that do not specify a 'parameter
 Detects DBaaS clusters ('mgc_dbaas_clusters') that do not specify a 'parameter_group', thus using the system default.
 
 **Source Code:** [mgc_db_cluster_ensure_custom_parameter_group.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/database/mgc_db_cluster_ensure_custom_parameter_group.rego)
+---
+
+## MGC.DB.007: Ensure DBaaS Instances and Clusters define an explicit backup window
+
+!!! info "Severity: LOW"
+
+**Category:** `Database`
+
+**Description:**
+Detects DBaaS instances ('mgc_dbaas_instances') and clusters ('mgc_dbaas_clusters') that do not explicitly configure 'backup_start_at'.
+
+**Source Code:** [mgc_db_ensure_backup_window.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/database/mgc_db_ensure_backup_window.rego)
 ---
 

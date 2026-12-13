@@ -1,0 +1,102 @@
+package main
+
+import rego.v1
+
+test_db_001_fail_low_retention if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "module.dbaas.mgc_dbaas_instances.this[0]",
+		"type": "mgc_dbaas_instances",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": 3,
+				"backup_start_at": "03:00:00",
+				"parameter_group": "custom-pg",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "less than the minimum of 7 days")
+}
+
+test_db_001_fail_disabled_backups if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "module.dbaas.mgc_dbaas_instances.this[0]",
+		"type": "mgc_dbaas_instances",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": null,
+				"backup_start_at": "03:00:00",
+				"parameter_group": "custom-pg",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "does not configure 'backup_retention_days'")
+}
+
+test_db_001_005_007_pass_compliant_instance if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "module.dbaas.mgc_dbaas_instances.this[0]",
+		"type": "mgc_dbaas_instances",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": 7,
+				"backup_start_at": "03:00:00",
+				"parameter_group": "custom-pg",
+			},
+		},
+	}]}
+	count(msgs) == 0
+}
+
+test_db_ignore_delete_action if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_instances.legacy",
+		"type": "mgc_dbaas_instances",
+		"change": {
+			"actions": ["delete"],
+			"after": null,
+		},
+	}]}
+	count(msgs) == 0
+}
+
+test_db_003_fail_manual_snapshot if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_instances_snapshots.manual",
+		"type": "mgc_dbaas_instances_snapshots",
+		"change": {"actions": ["create"], "after": {}},
+	}]}
+	some msg in msgs
+	contains(msg, "manual snapshot")
+}
+
+test_db_004_fail_pg_missing_description if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_parameter_groups.pg",
+		"type": "mgc_dbaas_parameter_groups",
+		"change": {"actions": ["create"], "after": {"description": ""}},
+	}]}
+	some msg in msgs
+	contains(msg, "does not have a description")
+}
+
+test_db_007_fail_missing_backup_window if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_clusters.prod",
+		"type": "mgc_dbaas_clusters",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": 7,
+				"backup_start_at": null,
+				"parameter_group": "custom-pg",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "backup_start_at")
+}

@@ -29,7 +29,7 @@ resource "mgc_lbaas_network" "lb_fail" {
   type       = "proxy"
   visibility = "external"
   vpc_id     = "vpc-123"
-  
+
   # CORRECTION: Added required 'public_ip_id' for external visibility.
   public_ip_id = "pip-123"
 

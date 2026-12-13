@@ -2,7 +2,7 @@
 
 ## MGC.K8S.001: Restrict Kubernetes Cluster API access
 
-**Severity:** !!! danger "HIGH"
+!!! danger "Severity: HIGH"
 
 **Category:** `Kubernetes`
 
@@ -14,7 +14,7 @@ Detects Kubernetes clusters ('mgc_kubernetes_cluster') that do not define 'allow
 
 ## MGC.K8S.002: Ensure Kubernetes Clusters have a description
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Kubernetes`
 
@@ -26,19 +26,25 @@ Detects Kubernetes clusters ('mgc_kubernetes_cluster') created without a descrip
 
 ## MGC.K8S.003: Ensure anti-affinity for Kubernetes control plane
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Kubernetes`
 
 **Description:**
 Detects clusters ('mgc_kubernetes_cluster') that explicitly disable anti-affinity ('enabled_server_group = false').
 
+
+!!! warning "Write-Only Attribute Limitation"
+    `enabled_server_group` is a `write-only` attribute in the `MagaluCloud/mgc` Terraform provider.
+    Literal values (e.g. `enabled_server_group = false`) are detected via `input.configuration` fallback, while dynamic expressions or variables cannot be evaluated until the provider exposes the planned value.
+
+
 **Source Code:** [mgc_k8s_enforce_anti_affinity.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/kubernetes/mgc_k8s_enforce_anti_affinity.rego)
 ---
 
 ## MGC.K8S.004: Ensure logical Nodepool autoscaling configuration
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Kubernetes`
 
@@ -50,7 +56,7 @@ Detects nodepools ('mgc_kubernetes_nodepool') where 'min_replicas' is greater th
 
 ## MGC.K8S.005: Ensure Nodepools use multiple Availability Zones (AZ)
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Kubernetes`
 
