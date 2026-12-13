@@ -47,4 +47,3 @@ Detects Container Registry vulnerability scans ('mgc_container_registry_scan') t
 
 **Source Code:** [mgc_cr_disallow_latest_tag_scan.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/container_registry/mgc_cr_disallow_latest_tag_scan.rego)
 ---
-

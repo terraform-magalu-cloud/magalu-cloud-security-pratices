@@ -119,4 +119,3 @@ Detects plans that provision Block Storage volumes ('mgc_block_storage_volumes')
 
 **Source Code:** [mgc_storage_ensure_volume_backup_schedule.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/storage/mgc_storage_ensure_volume_backup_schedule.rego)
 ---
-

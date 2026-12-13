@@ -65,4 +65,3 @@ Detects 'mgc_network_public_ips_attach' resources that directly expose VM networ
 
 **Source Code:** [mgc_vm_disallow_public_ip_attach.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/vm/mgc_vm_disallow_public_ip_attach.rego)
 ---
-

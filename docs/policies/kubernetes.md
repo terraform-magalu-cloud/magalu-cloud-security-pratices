@@ -65,4 +65,3 @@ Detects nodepools ('mgc_kubernetes_nodepool') that specify 'availability_zones' 
 
 **Source Code:** [mgc_k8s_ensure_nodepool_multi_az.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/kubernetes/mgc_k8s_ensure_nodepool_multi_az.rego)
 ---
-

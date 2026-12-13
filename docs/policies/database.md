@@ -83,4 +83,3 @@ Detects DBaaS instances ('mgc_dbaas_instances') and clusters ('mgc_dbaas_cluster
 
 **Source Code:** [mgc_db_ensure_backup_window.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/database/mgc_db_ensure_backup_window.rego)
 ---
-

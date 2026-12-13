@@ -215,4 +215,3 @@ Detects Subnet Pools ('mgc_network_subnetpools') created without a 'description'
 
 **Source Code:** [mgc_network_ensure_subnetpool_description.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/network/mgc_network_ensure_subnetpool_description.rego)
 ---
-

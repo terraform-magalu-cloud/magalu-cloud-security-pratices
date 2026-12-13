@@ -68,7 +68,9 @@ def generate_policy_markdown(policy_data):
     if policy_data.get("id") in SPECIAL_NOTICES:
         md_parts.append(f"{SPECIAL_NOTICES[policy_data.get('id')]}\n")
 
-    repo_url = "https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices"
+    repo_url = (
+        "https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices"
+    )
     md_parts.append(
         f"**Source Code:** [{os.path.basename(policy_data['filepath'])}]({repo_url}/blob/main/{policy_data['filepath']})\n"
     )
@@ -107,9 +109,8 @@ def main():
         with open(category_md_path, "w", encoding="utf-8") as f:
             f.write(f"# {title} Policies\n\n")
 
-            for policy in policies:
-                f.write(generate_policy_markdown(policy))
-                f.write("---\n\n")
+            blocks = [f"{generate_policy_markdown(policy)}---" for policy in policies]
+            f.write("\n\n".join(blocks) + "\n")
         print(f"  - Wrote {len(policies)} policies to {category_md_path}")
 
     print("\nDocumentation generation complete.")

@@ -47,4 +47,3 @@ Detects external Load Balancers ('mgc_lbaas_network') that do not have a 'public
 
 **Source Code:** [mgc_lb_ensure_external_lb_has_public_ip.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/loadbalancer/mgc_lb_ensure_external_lb_has_public_ip.rego)
 ---
-
