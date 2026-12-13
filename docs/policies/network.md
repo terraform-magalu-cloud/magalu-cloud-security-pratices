@@ -2,7 +2,7 @@
 
 ## MGC.NET.001: Public SSH access is not allowed
 
-**Severity:** !!! critical "CRITICAL"
+!!! failure "Severity: CRITICAL"
 
 **Category:** `Network`
 
@@ -14,7 +14,7 @@ Detects security group ingress rules that allow unrestricted access to SSH (port
 
 ## MGC.NET.002: Public RDP access is not allowed
 
-**Severity:** !!! critical "CRITICAL"
+!!! failure "Severity: CRITICAL"
 
 **Category:** `Network`
 
@@ -26,7 +26,7 @@ Detects security group ingress rules that allow unrestricted access to RDP (port
 
 ## MGC.NET.003: Public SSH access over IPv6 is not allowed
 
-**Severity:** !!! critical "CRITICAL"
+!!! failure "Severity: CRITICAL"
 
 **Category:** `Network`
 
@@ -38,7 +38,7 @@ Detects security group ingress rules that allow unrestricted access from any IPv
 
 ## MGC.NET.004: Security Group Rule without description
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Network`
 
@@ -50,7 +50,7 @@ Detects Security Group Rules created without a description.
 
 ## MGC.NET.005: Security Group without description
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Network`
 
@@ -62,7 +62,7 @@ Detects Security Groups created without a description.
 
 ## MGC.NET.006: Block unrestricted public access to sensitive ports
 
-**Severity:** !!! danger "HIGH"
+!!! danger "Severity: HIGH"
 
 **Category:** `Network`
 
@@ -74,7 +74,7 @@ Detects rules that expose a list of well-known sensitive ports to the public int
 
 ## MGC.NET.007: Block publicly exposed port ranges
 
-**Severity:** !!! danger "HIGH"
+!!! danger "Severity: HIGH"
 
 **Category:** `Network`
 
@@ -86,7 +86,7 @@ Detects security rules that expose a range of ports (more than one) to the publi
 
 ## MGC.NET.008: Block 'Allow All' public security rules
 
-**Severity:** !!! critical "CRITICAL"
+!!! failure "Severity: CRITICAL"
 
 **Category:** `Network`
 
@@ -98,7 +98,7 @@ Detects security rules that allow all traffic from all ports from the public int
 
 ## MGC.NET.009: Ensure Security Groups disable default rules
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Network`
 
@@ -110,7 +110,7 @@ Detects 'mgc_network_security_groups' that do not set 'disable_default_rules = t
 
 ## MGC.NET.010: Block unknown ports exposed publicly
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Network`
 
@@ -122,7 +122,7 @@ Detects security rules that expose non-standard web ports (other than 80, 443) t
 
 ## MGC.NET.011: Detect overly broad internal access to database ports
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Network`
 
@@ -134,7 +134,7 @@ Detects rules that allow access from very wide private CIDRs to database ports.
 
 ## MGC.NET.012: Ensure VPCs have a description
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Network`
 
@@ -146,7 +146,7 @@ Detects 'mgc_network_vpcs' created without a 'description'.
 
 ## MGC.NET.013: Ensure Subnets have a description
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Network`
 
@@ -158,7 +158,7 @@ Detects 'mgc_network_vpcs_subnets' created without a 'description'.
 
 ## MGC.NET.014: Restrict Subnets with overly large network masks
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Network`
 
@@ -170,7 +170,7 @@ Detects 'mgc_network_vpcs_subnets' with a CIDR mask larger than /20.
 
 ## MGC.NET.015: Ensure Subnets have explicit DNS servers
 
-**Severity:** !!! info "LOW"
+!!! info "Severity: LOW"
 
 **Category:** `Network`
 
@@ -182,7 +182,7 @@ Detects 'mgc_network_vpcs_subnets' that do not define 'dns_nameservers' explicit
 
 ## MGC.NET.016: Ensure VPC Interfaces are associated with a Subnet
 
-**Severity:** !!! warning "MEDIUM"
+!!! warning "Severity: MEDIUM"
 
 **Category:** `Network`
 
@@ -192,3 +192,26 @@ Detects 'mgc_network_vpcs_interfaces' created without an association to 'subnet_
 **Source Code:** [mgc_network_ensure_interface_has_subnet.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/network/mgc_network_ensure_interface_has_subnet.rego)
 ---
 
+## MGC.NET.017: Ensure NAT Gateways have a description
+
+!!! info "Severity: LOW"
+
+**Category:** `Network`
+
+**Description:**
+Detects NAT Gateways ('mgc_network_nat_gateway') created without a 'description'.
+
+**Source Code:** [mgc_network_ensure_nat_gateway_description.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/network/mgc_network_ensure_nat_gateway_description.rego)
+---
+
+## MGC.NET.018: Ensure Subnet Pools have a description
+
+!!! info "Severity: LOW"
+
+**Category:** `Network`
+
+**Description:**
+Detects Subnet Pools ('mgc_network_subnetpools') created without a 'description'.
+
+**Source Code:** [mgc_network_ensure_subnetpool_description.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/network/mgc_network_ensure_subnetpool_description.rego)
+---

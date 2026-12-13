@@ -1,4 +1,4 @@
-# Welcome to the Magalu Cloud Pratices
+# Welcome to the Magalu Cloud Security Practices
 
 This site provides a comprehensive, community-driven collection of security policies for **Magalu Cloud**, implemented as *Policy-as-Code*.
 

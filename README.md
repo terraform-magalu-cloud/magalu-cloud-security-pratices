@@ -1,7 +1,7 @@
 # Magalu Cloud Security Practices
 
 [![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/terraform-magalu-cloud/magalu-cloud-security-pratices?style=for-the-badge&sort=semver)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/releases)
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/ci.yml?branch=main&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions)
+[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/test.yaml?branch=main&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions)
 [![License](https://img.shields.io/github/license/terraform-magalu-cloud/magalu-cloud-security-pratices?style=for-the-badge)](./LICENSE)
 
 Welcome to the **Magalu Cloud Security Hub** repository! This project provides a comprehensive, community-driven collection of security policies for **Magalu Cloud**, implemented as *Policy-as-Code*.
@@ -51,7 +51,7 @@ You can use these policies to test your local Terraform plans in a few simple st
     ```bash
     conftest test --policy /path/to/magalu-cloud-security-pratices/policy/rego/mgc/ tfplan.json
     ```
-    
+
     A non-zero exit code indicates that one or more security policies have been violated.
 
 ## CI/CD Integration
@@ -88,11 +88,11 @@ jobs:
         with:
           repository: terraform-magalu-cloud/magalu-cloud-security-pratices
           path: './security-policies'
-      
+
       - name: Install Conftest
-        uses: open-policy-agent/setup-opa@v2
-        with:
-          opa-version: latest
+        run: |
+          CONFTEST_VERSION="0.56.0"
+          curl -sSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" | tar -xz -C /usr/local/bin conftest
 
       - name: Run Conftest Scan
         run: conftest test --policy ./security-policies/policy/rego/mgc/ tfplan.json
@@ -112,4 +112,4 @@ This project is built for the community and welcomes collaboration. To ensure a 
 
 ## License
 
-This project is licensed under the MIT License - see the **[LICENSE](./LICENSE)** file for details.
+This project is licensed under the Apache License 2.0 - see the **[LICENSE](./LICENSE)** file for details.

@@ -31,7 +31,7 @@ jobs:
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
-          python-version: 3.x 
+          python-version: 3.x
           # A linha 'cache: "pip"' foi REMOVIDA daqui
           # para evitar o erro, já que não temos requirements.txt
 
@@ -39,6 +39,9 @@ jobs:
         run: |
           pip install mkdocs mkdocs-material
           # Se você usar outros plugins, adicione-os aqui.
+
+      - name: Gerar documentação das políticas
+        run: python3 scripts/generate_docs.py
 
       - name: Construir o site MkDocs
         run: mkdocs build
@@ -55,7 +58,7 @@ jobs:
     name: Deploy
     needs: build # Este job só roda depois que o job 'build' for bem-sucedido
     runs-on: ubuntu-latest
-    
+
     # Define o ambiente de deploy para 'github-pages'
     environment:
       name: github-pages

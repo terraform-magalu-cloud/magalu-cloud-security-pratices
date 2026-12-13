@@ -5,7 +5,7 @@ This defines the project's security policy, focusing on how to report vulnerabil
 **Technical Analysis:**
 *   **Responsible Disclosure**: The primary guideline is to **NOT** open a public issue for vulnerabilities. This prevents malicious actors from exploiting the flaw before it's patched.
 *   **Private Channel**: It provides a private communication channel (an email address) for reporting, which is the industry-standard practice.
-* 
+*
 # Security Policy
 
 The security of this project is a top priority. We appreciate all security researchers and users who help us keep our systems secure.

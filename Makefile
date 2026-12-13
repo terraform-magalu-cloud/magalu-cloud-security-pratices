@@ -1,30 +1,191 @@
+SHELL := /bin/bash
+POLICY_DIR := policy/rego/mgc
+VENV_DIR := .venv
+MKDOCS := $(if $(wildcard $(VENV_DIR)/bin/mkdocs),$(VENV_DIR)/bin/mkdocs,mkdocs)
+LOCAL_BIN := $(HOME)/.local/bin
+OPA := $(shell command -v opa 2>/dev/null || echo $(LOCAL_BIN)/opa)
+CONFTEST := $(shell command -v conftest 2>/dev/null || echo $(LOCAL_BIN)/conftest)
+CONFTEST_VERSION := 0.56.0
+
+.PHONY: help
+help: ## Show available make targets
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
+
+.PHONY: tools-install
+tools-install: ## Install OPA and Conftest into ~/.local/bin (no sudo required)
+	@mkdir -p $(LOCAL_BIN)
+	@if [ ! -x "$(OPA)" ]; then \
+		echo "Installing OPA into $(LOCAL_BIN)/opa..."; \
+		curl -sSL -o $(LOCAL_BIN)/opa https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static; \
+		chmod +x $(LOCAL_BIN)/opa; \
+	else \
+		echo "OPA already installed at $(OPA)"; \
+	fi
+	@if [ ! -x "$(CONFTEST)" ]; then \
+		echo "Installing Conftest v$(CONFTEST_VERSION) into $(LOCAL_BIN)/conftest..."; \
+		curl -sSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C $(LOCAL_BIN) conftest; \
+		chmod +x $(LOCAL_BIN)/conftest; \
+	else \
+		echo "Conftest already installed at $(CONFTEST)"; \
+	fi
+
+.PHONY: opa-check
+opa-check: ## Check Rego syntax and compilation across all policies
+	@echo "Checking Rego policies syntax and compilation..."
+	@$(OPA) check $(POLICY_DIR)/
+
+.PHONY: test-unit
+test-unit: ## Run fast offline OPA unit tests for all Rego policies
+	@echo "Running OPA unit tests..."
+	@$(OPA) test -v $(POLICY_DIR)/
+
+.PHONY: test-domain
+test-domain: ## Run OPA unit tests for one domain (usage: make test-domain DOMAIN=storage)
+	@if [ -z "$(DOMAIN)" ]; then \
+		echo "Usage: make test-domain DOMAIN=<container_registry|database|kubernetes|loadbalancer|network|storage|vm>"; \
+		exit 1; \
+	fi
+	@$(OPA) test -v $(POLICY_DIR)/$(DOMAIN)/
+
+.PHONY: fmt
+fmt: ## Format all Rego policy files with opa fmt
+	@$(OPA) fmt -w $(POLICY_DIR)/
+
+.PHONY: fmt-check
+fmt-check: ## Check Rego formatting without modifying files
+	@$(OPA) fmt --fail --diff $(POLICY_DIR)/
+
+.PHONY: validate-examples
+validate-examples: ## Generate real Terraform plans and validate both compliant and non-compliant examples
+	@echo "==> [1/2] Generating plan and validating compliant example (expecting 0 violations)..."
+	@$(MAKE) plan-example EXAMPLE=examples/compliant
+	@if [ -x "$(CONFTEST)" ]; then \
+		$(CONFTEST) test --policy $(POLICY_DIR)/ examples/compliant/tfplan.json; \
+	else \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/compliant/tfplan.json 'data.main.deny'); \
+		echo "$$out"; \
+		[ "$$out" = "[]" ] || { echo "ERROR: Expected 0 violations for compliant example!"; exit 1; }; \
+	fi
+	@echo ""
+	@echo "==> [2/2] Generating plan and validating non-compliant example (expecting violations)..."
+	@$(MAKE) plan-example EXAMPLE=examples/non-compliant
+	@if [ -x "$(CONFTEST)" ]; then \
+		if $(CONFTEST) test --policy $(POLICY_DIR)/ examples/non-compliant/tfplan.json; then \
+			echo "ERROR: Expected violations in non-compliant example, but got 0!"; exit 1; \
+		else \
+			echo "OK: Non-compliant example triggered policy violations as expected."; \
+		fi; \
+	else \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/non-compliant/tfplan.json 'data.main.deny'); \
+		echo "$$out"; \
+		[ "$$out" != "[]" ] || { echo "ERROR: Expected violations in non-compliant example, but got 0!"; exit 1; }; \
+		echo "OK: Non-compliant example triggered policy violations as expected."; \
+	fi
+
+.PHONY: validate-plan
+validate-plan: ## Validate any Terraform JSON plan (usage: make validate-plan PLAN=tfplan.json)
+	@if [ -z "$(PLAN)" ]; then \
+		echo "Usage: make validate-plan PLAN=path/to/tfplan.json"; \
+		exit 1; \
+	fi
+	@if [ -x "$(CONFTEST)" ]; then \
+		$(CONFTEST) test --policy $(POLICY_DIR)/ "$(PLAN)"; \
+	else \
+		$(OPA) eval --format pretty -d $(POLICY_DIR)/ -i "$(PLAN)" 'data.main.deny'; \
+	fi
+
+.PHONY: validate-rego
+validate-rego: opa-check fmt-check test-unit ## Run offline Rego validation pipeline (check, fmt, unit tests)
+	@echo "All Rego validations passed successfully!"
+
+EXAMPLE ?= examples/compliant
+
+.PHONY: plan-example
+plan-example: ## Generate Terraform tfplan.json for an example (usage: make plan-example EXAMPLE=examples/compliant)
+	@echo "==> Generating Terraform plan in $(EXAMPLE)..."
+	@cd $(EXAMPLE) && terraform init -input=false && terraform plan -input=false -out=tfplan.binary && terraform show -json tfplan.binary > tfplan.json
+	@echo "Generated $(EXAMPLE)/tfplan.json"
+
+.PHONY: test-example
+test-example: plan-example ## Generate Terraform plan and validate with Rego policies (usage: make test-example EXAMPLE=examples/compliant)
+	@echo "==> Validating $(EXAMPLE)/tfplan.json against all Rego policies..."
+	@$(MAKE) validate-plan PLAN=$(EXAMPLE)/tfplan.json
+
+.PHONY: test-example-compliant
+test-example-compliant: ## Run terraform plan + Rego validation on examples/compliant
+	@$(MAKE) test-example EXAMPLE=examples/compliant
+
+.PHONY: test-example-non-compliant
+test-example-non-compliant: ## Run terraform plan + Rego validation on examples/non-compliant
+	@$(MAKE) test-example EXAMPLE=examples/non-compliant
+
+.PHONY: test-modules-compliant
+test-modules-compliant: ## Run terraform plan + Rego validation on examples/modules-compliant (org modules)
+	@$(MAKE) test-example EXAMPLE=examples/modules-compliant
+
+.PHONY: test-modules-non-compliant
+test-modules-non-compliant: ## Run terraform plan + Rego validation on examples/modules-non-compliant (org modules)
+	@$(MAKE) test-example EXAMPLE=examples/modules-non-compliant
+
+.PHONY: validate-modules-examples
+validate-modules-examples: ## Generate plans and validate both org-module examples (compliant + non-compliant)
+	@echo "==> [1/2] Generating plan and validating modules-compliant example (expecting 0 violations)..."
+	@$(MAKE) plan-example EXAMPLE=examples/modules-compliant
+	@if [ -x "$(CONFTEST)" ]; then \
+		$(CONFTEST) test --policy $(POLICY_DIR)/ examples/modules-compliant/tfplan.json; \
+	else \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/modules-compliant/tfplan.json 'data.main.deny'); \
+		echo "$$out"; \
+		[ "$$out" = "[]" ] || { echo "ERROR: Expected 0 violations for modules-compliant example!"; exit 1; }; \
+	fi
+	@echo ""
+	@echo "==> [2/2] Generating plan and validating modules-non-compliant example (expecting violations)..."
+	@$(MAKE) plan-example EXAMPLE=examples/modules-non-compliant
+	@if [ -x "$(CONFTEST)" ]; then \
+		if $(CONFTEST) test --policy $(POLICY_DIR)/ examples/modules-non-compliant/tfplan.json; then \
+			echo "ERROR: Expected violations in modules-non-compliant example, but got 0!"; exit 1; \
+		else \
+			echo "OK: modules-non-compliant example triggered policy violations as expected."; \
+		fi; \
+	else \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/modules-non-compliant/tfplan.json 'data.main.deny'); \
+		echo "$$out"; \
+		[ "$$out" != "[]" ] || { echo "ERROR: Expected violations in modules-non-compliant example, but got 0!"; exit 1; }; \
+		echo "OK: modules-non-compliant example triggered policy violations as expected."; \
+	fi
+
+.PHONY: examples-clean
+examples-clean: ## Clean Terraform artifacts from examples/ directories
+	@echo "Cleaning up Terraform artifacts from ./examples/..."
+	@find ./examples -type d -name ".terraform" -print -exec rm -rf {} +
+	@find ./examples -type f -name ".terraform.lock.hcl" -print -delete
+	@find ./examples -type f -name "tfplan.binary" -print -delete
+	@find ./examples -type f -name "tfplan.json" -print -delete
+	@echo "Example artifacts cleaned."
+
+.PHONY: pre-commit
+pre-commit: ## Run pre-commit hooks on all files
+	@pre-commit run --all-files
+
 .PHONY: test
-test: ## Run all conftest policy tests against the test cases
+test: ## Run all conftest policy tests against the Terraform test cases
 	@echo "Executing all policy test cases..."
 	@cd test && ./run_tests.sh
 
 .PHONY: test-clean
 test-clean: ## Clean up ONLY Terraform artifacts from test case directories
 	@echo "Cleaning up test artifacts from ./test/cases/..."
-	
-	# Encontra e remove recursivamente APENAS o diretório '.terraform'
 	@find ./test/cases -type d -name ".terraform" -print -exec rm -rf {} +
-	
-	# Encontra e remove recursivamente APENAS o arquivo '.terraform.lock.hcl'
 	@find ./test/cases -type f -name ".terraform.lock.hcl" -print -delete
-	
-	# Encontra e remove recursivamente APENAS o arquivo 'tfplan.binary'
 	@find ./test/cases -type f -name "tfplan.binary" -print -delete
-	
-	# Encontra e remove recursivamente APENAS o arquivo 'tfplan.json'
 	@find ./test/cases -type f -name "tfplan.json" -print -delete
-	
 	@echo "Test artifacts cleaned."
 
 .PHONY: docs-deps
-docs-deps: ## Install dependencies for documentation (mkdocs)
-	@echo "Installing MkDocs dependencies..."
-	@pip install mkdocs mkdocs-material
+docs-deps: ## Install dependencies for documentation (mkdocs + mkdocs-material in .venv)
+	@echo "Installing MkDocs dependencies into $(VENV_DIR)..."
+	@python3 -m venv $(VENV_DIR)
+	@$(VENV_DIR)/bin/pip install --upgrade pip mkdocs mkdocs-material
 
 .PHONY: docs-gen
 docs-gen: ## Generate policy markdown files from .rego metadata
@@ -34,10 +195,9 @@ docs-gen: ## Generate policy markdown files from .rego metadata
 .PHONY: docs-serve
 docs-serve: docs-gen ## Generate and serve the documentation locally for development
 	@echo "Serving documentation at http://127.0.0.1:8000"
-	# Este comando inicia o servidor no endereço correto e é a forma recomendada.
-	@mkdocs serve --dev-addr 127.0.0.1:8000
+	@$(MKDOCS) serve --dev-addr 127.0.0.1:8000
 
 .PHONY: docs-build
 docs-build: docs-gen ## Generate and build the static site for deployment
 	@echo "Building static site in ./site directory..."
-	@mkdocs build
+	@$(MKDOCS) build --strict
