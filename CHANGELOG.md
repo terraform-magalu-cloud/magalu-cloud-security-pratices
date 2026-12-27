@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 ## [0.3.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.2.0...v0.3.0) (2026-12-27)
 
+
+### Features
+
+* add new security policies and test cases for magalu cloud infrastructure ([42de3be](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/42de3becf44f836eacda971843363b06d4dc0c79))
+* add request logging and transient error retry logic to gemini workflow ([1531dc9](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/1531dc9173b737ac951265118b98cb018d4a300c))
+* fallback to fetch associated PR number on push and add main branch trigger ([1dfd279](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/1dfd2791cd7a6e072b050d2395a1e84e7466831e))
+
+
+### Bug Fixes
+
+* handle empty model responses and increase max output tokens in gemini workflow ([fcb92ed](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/fcb92ede3b5c2b3c7668ed02c337f2afc7965a09))
+* update default mock UUIDs to conform to valid format in example variables ([d0b2100](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/d0b210078c9181a907959db27e08175384c1bc69))
+
+## [0.3.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.2.0...v0.3.0) (2026-12-27)
+
 ### Policy Updates & New Rules
 
 * **Database (`MGC.DB.008`):** Add policy to prevent explicitly disabling `deletion_protected` on DBaaS instances and clusters (`mgc_dbaas_instances`, `mgc_dbaas_clusters`).
