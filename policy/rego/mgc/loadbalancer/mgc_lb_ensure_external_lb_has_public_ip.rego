@@ -22,7 +22,7 @@ deny contains msg if {
 	config.visibility == "external"
 	not is_string(object.get(config, "public_ip_id", null))
 
-	msg := sprintf("External Load Balancer '%s' does not have a 'public_ip_id' associated.", [resource_change.address])
+	msg := sprintf("[MGC.LB.004][HIGH] External Load Balancer '%s' does not have a 'public_ip_id' associated.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -38,5 +38,5 @@ deny contains msg if {
 	is_string(config.public_ip_id)
 	trim_space(config.public_ip_id) == ""
 
-	msg := sprintf("External Load Balancer '%s' does not have a 'public_ip_id' associated.", [resource_change.address])
+	msg := sprintf("[MGC.LB.004][HIGH] External Load Balancer '%s' does not have a 'public_ip_id' associated.", [resource_change.address])
 }

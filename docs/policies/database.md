@@ -83,3 +83,15 @@ Detects DBaaS instances ('mgc_dbaas_instances') and clusters ('mgc_dbaas_cluster
 
 **Source Code:** [mgc_db_ensure_backup_window.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/database/mgc_db_ensure_backup_window.rego)
 ---
+
+## MGC.DB.008: Ensure DBaaS Instances and Clusters do not disable deletion protection
+
+!!! warning "Severity: MEDIUM"
+
+**Category:** `Database`
+
+**Description:**
+Detects DBaaS instances ('mgc_dbaas_instances') and clusters ('mgc_dbaas_clusters') that explicitly set 'deletion_protected = false'.
+
+**Source Code:** [mgc_db_ensure_deletion_protection.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/database/mgc_db_ensure_deletion_protection.rego)
+---

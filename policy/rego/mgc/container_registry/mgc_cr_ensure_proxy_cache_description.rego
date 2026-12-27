@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_string(object.get(config, "description", null))
 
-	msg := sprintf("Container Registry proxy cache '%s' does not have a description.", [resource_change.address])
+	msg := sprintf("[MGC.CR.002][LOW] Container Registry proxy cache '%s' does not have a description.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_string(config.description)
 	trim_space(config.description) == ""
 
-	msg := sprintf("Container Registry proxy cache '%s' does not have a description.", [resource_change.address])
+	msg := sprintf("[MGC.CR.002][LOW] Container Registry proxy cache '%s' does not have a description.", [resource_change.address])
 }

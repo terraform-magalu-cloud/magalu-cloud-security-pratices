@@ -54,14 +54,14 @@ Detects nodepools ('mgc_kubernetes_nodepool') where 'min_replicas' is greater th
 **Source Code:** [mgc_k8s_ensure_nodepool_autoscaling_config.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/kubernetes/mgc_k8s_ensure_nodepool_autoscaling_config.rego)
 ---
 
-## MGC.K8S.005: Ensure Nodepools use multiple Availability Zones (AZ)
+## MGC.K8S.005: Ensure Kubernetes Clusters and Nodepools use multiple Availability Zones or Subnets
 
 !!! warning "Severity: MEDIUM"
 
 **Category:** `Kubernetes`
 
 **Description:**
-Detects nodepools ('mgc_kubernetes_nodepool') that specify 'availability_zones' but list fewer than two zones.
+Detects Kubernetes clusters ('mgc_kubernetes_cluster') and nodepools ('mgc_kubernetes_nodepool') that specify 'subnet_ids' or deprecated 'availability_zones' with fewer than two entries.
 
 **Source Code:** [mgc_k8s_ensure_nodepool_multi_az.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/kubernetes/mgc_k8s_ensure_nodepool_multi_az.rego)
 ---

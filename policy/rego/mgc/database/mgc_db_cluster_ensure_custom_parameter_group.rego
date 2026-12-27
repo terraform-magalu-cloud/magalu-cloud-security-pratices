@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_string(object.get(config, "parameter_group", null))
 
-	msg := sprintf("DBaaS cluster '%s' does not specify a 'parameter_group', and will use the system default.", [resource_change.address])
+	msg := sprintf("[MGC.DB.006][LOW] DBaaS cluster '%s' does not specify a 'parameter_group', and will use the system default.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_string(config.parameter_group)
 	trim_space(config.parameter_group) == ""
 
-	msg := sprintf("DBaaS cluster '%s' does not specify a 'parameter_group', and will use the system default.", [resource_change.address])
+	msg := sprintf("[MGC.DB.006][LOW] DBaaS cluster '%s' does not specify a 'parameter_group', and will use the system default.", [resource_change.address])
 }

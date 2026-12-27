@@ -15,5 +15,5 @@ deny contains msg if {
 	resource_change.type == "mgc_network_public_ips_attach"
 	resource_change.change.actions != ["delete"]
 
-	msg := sprintf("Resource '%s' attaches a public IP directly to a network interface. Prefer exposing workloads behind a Load Balancer or private access.", [resource_change.address])
+	msg := sprintf("[MGC.VM.005][HIGH] Resource '%s' attaches a public IP directly to a network interface. Prefer exposing workloads behind a Load Balancer or private access.", [resource_change.address])
 }

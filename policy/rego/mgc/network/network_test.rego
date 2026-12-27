@@ -118,3 +118,172 @@ test_net_018_pass_subnetpool_with_description if {
 	}]}
 	count(msgs) == 0
 }
+
+test_net_002_fail_public_rdp if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_network_security_groups_rules.rdp",
+		"type": "mgc_network_security_groups_rules",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"direction": "ingress",
+				"protocol": "tcp",
+				"remote_ip_prefix": "0.0.0.0/0",
+				"port_range_min": 3389,
+				"port_range_max": 3389,
+				"description": "RDP",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.NET.002][CRITICAL]")
+}
+
+test_net_003_fail_public_ssh_ipv6 if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_network_security_groups_rules.ssh6",
+		"type": "mgc_network_security_groups_rules",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"direction": "ingress",
+				"protocol": "tcp",
+				"remote_ip_prefix": "::/0",
+				"port_range_min": 22,
+				"port_range_max": 22,
+				"description": "SSH IPv6",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.NET.003][CRITICAL]")
+}
+
+test_net_004_005_fail_missing_descriptions if {
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_network_security_groups.no_desc",
+			"type": "mgc_network_security_groups",
+			"change": {"actions": ["create"], "after": {"description": "", "disable_default_rules": true}},
+		},
+		{
+			"address": "mgc_network_security_groups_rules.no_desc",
+			"type": "mgc_network_security_groups_rules",
+			"change": {"actions": ["create"], "after": {"description": null, "direction": "egress"}},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "[MGC.NET.005][LOW]")
+	some m2 in msgs
+	contains(m2, "[MGC.NET.004][LOW]")
+}
+
+test_net_006_007_fail_sensitive_port_and_range if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_network_security_groups_rules.range",
+		"type": "mgc_network_security_groups_rules",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"direction": "ingress",
+				"protocol": "tcp",
+				"remote_ip_prefix": "0.0.0.0/0",
+				"port_range_min": 3300,
+				"port_range_max": 3310,
+				"description": "MySQL range",
+			},
+		},
+	}]}
+	some m1 in msgs
+	contains(m1, "[MGC.NET.006][HIGH]")
+	some m2 in msgs
+	contains(m2, "[MGC.NET.007][HIGH]")
+}
+
+test_net_010_fail_unknown_public_port if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_network_security_groups_rules.alt",
+		"type": "mgc_network_security_groups_rules",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"direction": "ingress",
+				"protocol": "tcp",
+				"remote_ip_prefix": "0.0.0.0/0",
+				"port_range_min": 8080,
+				"port_range_max": 8080,
+				"description": "Alt HTTP",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.NET.010][MEDIUM]")
+}
+
+test_net_011_fail_wide_internal_db if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_network_security_groups_rules.db",
+		"type": "mgc_network_security_groups_rules",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"direction": "ingress",
+				"protocol": "tcp",
+				"remote_ip_prefix": "10.0.0.0/8",
+				"port_range_min": 5432,
+				"port_range_max": 5432,
+				"description": "Wide DB",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.NET.011][MEDIUM]")
+}
+
+test_net_012_013_015_016_fail_vpc_subnet_iface if {
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_network_vpcs.no_desc",
+			"type": "mgc_network_vpcs",
+			"change": {"actions": ["create"], "after": {"description": null}},
+		},
+		{
+			"address": "mgc_network_vpcs_subnets.bad",
+			"type": "mgc_network_vpcs_subnets",
+			"change": {"actions": ["create"], "after": {"description": "", "cidr_block": "10.0.1.0/24", "dns_nameservers": []}},
+		},
+		{
+			"address": "mgc_network_vpcs_interfaces.no_sub",
+			"type": "mgc_network_vpcs_interfaces",
+			"change": {"actions": ["create"], "after": {"subnet_ids": []}},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "[MGC.NET.012][LOW]")
+	some m2 in msgs
+	contains(m2, "[MGC.NET.013][LOW]")
+	some m3 in msgs
+	contains(m3, "[MGC.NET.015][LOW]")
+	some m4 in msgs
+	contains(m4, "[MGC.NET.016][MEDIUM]")
+}
+
+test_net_008_fail_protocol_all_public if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "module.sg.mgc_network_security_groups_rules.this[\"all\"]",
+		"type": "mgc_network_security_groups_rules",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"direction": "ingress",
+				"remote_ip_prefix": "0.0.0.0/0",
+				"protocol": "all",
+				"port_range_min": null,
+				"port_range_max": null,
+				"description": "Allow all via protocol all",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.NET.008][CRITICAL]")
+}

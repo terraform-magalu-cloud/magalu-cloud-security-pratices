@@ -15,5 +15,5 @@ deny contains msg if {
 	resource_change.type == "mgc_dbaas_instances_snapshots"
 	resource_change.change.actions != ["delete"]
 
-	msg := sprintf("Resource '%s' represents a manual snapshot. Prefer automated backup schedules.", [resource_change.address])
+	msg := sprintf("[MGC.DB.003][MEDIUM] Resource '%s' represents a manual snapshot. Prefer automated backup schedules.", [resource_change.address])
 }

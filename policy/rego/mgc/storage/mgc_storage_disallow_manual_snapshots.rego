@@ -15,5 +15,5 @@ deny contains msg if {
 	resource_change.type == "mgc_block_storage_snapshots"
 	resource_change.change.actions != ["delete"]
 
-	msg := sprintf("Resource '%s' is a manual snapshot. Use 'mgc_block_storage_schedule' for automation.", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.004][LOW] Resource '%s' is a manual snapshot. Use 'mgc_block_storage_schedule' for automation.", [resource_change.address])
 }

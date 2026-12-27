@@ -25,5 +25,5 @@ deny contains msg if {
 	port_max := to_number(config.port_range_max)
 	port_max > port_min
 
-	msg := sprintf("Security Group Rule '%s' exposes a port range (%v-%v) publicly to %s.", [resource_change.address, port_min, port_max, config.remote_ip_prefix])
+	msg := sprintf("[MGC.NET.007][HIGH] Security Group Rule '%s' exposes a port range (%v-%v) publicly to %s.", [resource_change.address, port_min, port_max, config.remote_ip_prefix])
 }

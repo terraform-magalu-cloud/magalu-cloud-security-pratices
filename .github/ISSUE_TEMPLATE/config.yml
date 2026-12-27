@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Terraform Registry Documentation
-    url: https://registry.terraform.io/
-    about: Check the module documentation before submitting an issue.
+  - name: Magalu Cloud Security Practices Documentation
+    url: https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/
+    about: Browse all documented policies before opening an issue.
+  - name: Magalu Cloud Security Best Practices
+    url: https://docs.magalu.cloud/docs/security/bestpractices/
+    about: Official Magalu Cloud security documentation.

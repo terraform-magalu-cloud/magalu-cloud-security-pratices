@@ -21,5 +21,5 @@ deny contains msg if {
 	is_number(config.max_replicas)
 	config.min_replicas >= config.max_replicas
 
-	msg := sprintf("Nodepool '%s' has 'min_replicas' (%v) greater than or equal to 'max_replicas' (%v).", [resource_change.address, config.min_replicas, config.max_replicas])
+	msg := sprintf("[MGC.K8S.004][MEDIUM] Nodepool '%s' has 'min_replicas' (%v) greater than or equal to 'max_replicas' (%v).", [resource_change.address, config.min_replicas, config.max_replicas])
 }

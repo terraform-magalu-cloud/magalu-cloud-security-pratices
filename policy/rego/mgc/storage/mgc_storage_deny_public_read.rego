@@ -20,7 +20,7 @@ deny contains msg if {
 
 	object.get(config, "public_read", false) == true
 
-	msg := sprintf("Object Storage Bucket '%s' allows public read access ('public_read = true').", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.006][CRITICAL] Object Storage Bucket '%s' allows public read access ('public_read = true').", [resource_change.address])
 }
 
 deny contains msg if {
@@ -32,7 +32,7 @@ deny contains msg if {
 
 	object.get(config, "public_read_write", false) == true
 
-	msg := sprintf("Object Storage Bucket '%s' allows public read access via 'public_read_write = true'.", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.006][CRITICAL] Object Storage Bucket '%s' allows public read access via 'public_read_write = true'.", [resource_change.address])
 }
 
 # Current provider schema (>= 0.56.0): bucket policy JSON with public Principal and read actions
@@ -55,7 +55,7 @@ deny contains msg if {
 	action := actions[_]
 	lower(action) in {"*", "s3:*", "s3:get*", "s3:getobject", "s3:list*", "s3:listbucket"}
 
-	msg := sprintf("Object Storage Bucket '%s' allows public read access via bucket 'policy' (action '%s' for Principal '*').", [resource_change.address, action])
+	msg := sprintf("[MGC.STORAGE.006][CRITICAL] Object Storage Bucket '%s' allows public read access via bucket 'policy' (action '%s' for Principal '*').", [resource_change.address, action])
 }
 
 is_public_principal_read(p) if {

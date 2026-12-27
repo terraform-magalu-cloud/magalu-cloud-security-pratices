@@ -37,7 +37,7 @@ Detects 'mgc_virtual_machine_instances' that do not define 'creation_security_gr
 **Category:** `Virtual Machine`
 
 **Description:**
-Detects non-Windows 'mgc_virtual_machine_instances' that do not define a 'ssh_key_name'.
+Detects non-Windows 'mgc_virtual_machine_instances' (including instances created from snapshots) that do not define a 'ssh_key_name'.
 
 **Source Code:** [mgc_vm_ensure_ssh_key.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/vm/mgc_vm_ensure_ssh_key.rego)
 ---

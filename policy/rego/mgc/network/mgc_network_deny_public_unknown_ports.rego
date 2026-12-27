@@ -27,5 +27,5 @@ deny contains msg if {
 	port_min == port_max
 	not port_min in {80, 443}
 
-	msg := sprintf("Security Group Rule '%s' exposes non-standard port %v publicly to %s.", [resource_change.address, port_min, config.remote_ip_prefix])
+	msg := sprintf("[MGC.NET.010][MEDIUM] Security Group Rule '%s' exposes non-standard port %v publicly to %s.", [resource_change.address, port_min, config.remote_ip_prefix])
 }

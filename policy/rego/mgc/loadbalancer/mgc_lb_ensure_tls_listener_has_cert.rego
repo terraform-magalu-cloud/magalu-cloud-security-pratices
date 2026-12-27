@@ -21,7 +21,7 @@ deny contains msg if {
 	listener.protocol == "tls"
 	not is_string(object.get(listener, "tls_certificate_name", null))
 
-	msg := sprintf("TLS listener '%s' in Load Balancer '%s' does not have an associated 'tls_certificate_name'.", [listener.name, resource_change.address])
+	msg := sprintf("[MGC.LB.002][MEDIUM] TLS listener '%s' in Load Balancer '%s' does not have an associated 'tls_certificate_name'.", [listener.name, resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_string(listener.tls_certificate_name)
 	trim_space(listener.tls_certificate_name) == ""
 
-	msg := sprintf("TLS listener '%s' in Load Balancer '%s' does not have an associated 'tls_certificate_name'.", [listener.name, resource_change.address])
+	msg := sprintf("[MGC.LB.002][MEDIUM] TLS listener '%s' in Load Balancer '%s' does not have an associated 'tls_certificate_name'.", [listener.name, resource_change.address])
 }

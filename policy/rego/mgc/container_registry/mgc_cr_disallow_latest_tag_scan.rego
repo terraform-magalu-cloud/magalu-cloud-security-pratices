@@ -20,5 +20,5 @@ deny contains msg if {
 	is_string(config.digest_or_tag)
 	lower(trim_space(config.digest_or_tag)) == "latest"
 
-	msg := sprintf("Container Registry scan '%s' targets the mutable 'latest' tag. Pin an immutable image tag or digest for reproducible vulnerability scanning.", [resource_change.address])
+	msg := sprintf("[MGC.CR.004][LOW] Container Registry scan '%s' targets the mutable 'latest' tag. Pin an immutable image tag or digest for reproducible vulnerability scanning.", [resource_change.address])
 }

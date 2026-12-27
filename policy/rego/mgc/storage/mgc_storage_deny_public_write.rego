@@ -20,7 +20,7 @@ deny contains msg if {
 
 	object.get(config, "public_read_write", false) == true
 
-	msg := sprintf("Object Storage Bucket '%s' allows public write access ('public_read_write = true').", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.007][CRITICAL] Object Storage Bucket '%s' allows public write access ('public_read_write = true').", [resource_change.address])
 }
 
 # Current provider schema (>= 0.56.0): bucket policy JSON with public Principal and write actions
@@ -43,7 +43,7 @@ deny contains msg if {
 	action := actions[_]
 	lower(action) in {"*", "s3:*", "s3:put*", "s3:putobject", "s3:delete*", "s3:deleteobject"}
 
-	msg := sprintf("Object Storage Bucket '%s' allows public write access via bucket 'policy' (action '%s' for Principal '*').", [resource_change.address, action])
+	msg := sprintf("[MGC.STORAGE.007][CRITICAL] Object Storage Bucket '%s' allows public write access via bucket 'policy' (action '%s' for Principal '*').", [resource_change.address, action])
 }
 
 # Current provider schema (>= 0.56.0): overly permissive CORS allowing write methods from any origin
@@ -59,7 +59,7 @@ deny contains msg if {
 	method := config.cors.allowed_methods[_]
 	upper(method) in {"PUT", "POST", "DELETE"}
 
-	msg := sprintf("Object Storage Bucket '%s' allows public write CORS method '%s' from origin '*'.", [resource_change.address, method])
+	msg := sprintf("[MGC.STORAGE.007][CRITICAL] Object Storage Bucket '%s' allows public write CORS method '%s' from origin '*'.", [resource_change.address, method])
 }
 
 is_public_principal_write(p) if {

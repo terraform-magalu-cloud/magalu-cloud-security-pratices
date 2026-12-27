@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_string(object.get(config, "description", null))
 
-	msg := sprintf("DBaaS parameter group '%s' does not have a description.", [resource_change.address])
+	msg := sprintf("[MGC.DB.004][LOW] DBaaS parameter group '%s' does not have a description.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_string(config.description)
 	trim_space(config.description) == ""
 
-	msg := sprintf("DBaaS parameter group '%s' does not have a description.", [resource_change.address])
+	msg := sprintf("[MGC.DB.004][LOW] DBaaS parameter group '%s' does not have a description.", [resource_change.address])
 }

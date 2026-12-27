@@ -25,5 +25,5 @@ deny contains msg if {
 	to_number(config.port_range_min) <= 3389
 	to_number(config.port_range_max) >= 3389
 
-	msg := sprintf("Resource '%s' exposes RDP (port 3389) to the public internet.", [resource_change.address])
+	msg := sprintf("[MGC.NET.002][CRITICAL] Resource '%s' exposes RDP (port 3389) to the public internet.", [resource_change.address])
 }

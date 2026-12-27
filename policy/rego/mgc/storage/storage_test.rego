@@ -106,3 +106,61 @@ test_storage_010_fail_volume_without_backup_schedule if {
 	some msg in msgs
 	contains(msg, "mgc_block_storage_schedule_attach")
 }
+
+test_storage_001_005_fail_unencrypted_and_snapshot_vol if {
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_block_storage_volumes.bad",
+			"type": "mgc_block_storage_volumes",
+			"change": {"actions": ["create"], "after": {"encrypted": false, "snapshot_id": "snap-123"}},
+		},
+		{
+			"address": "mgc_block_storage_schedule_attach.att",
+			"type": "mgc_block_storage_schedule_attach",
+			"change": {"actions": ["create"], "after": {"schedule_id": "s1", "volume_id": "v1"}},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "[MGC.STORAGE.001][HIGH]")
+	some m2 in msgs
+	contains(m2, "[MGC.STORAGE.005][LOW]")
+}
+
+test_storage_002_003_fail_schedule_retention_and_desc if {
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_block_storage_schedule.short",
+			"type": "mgc_block_storage_schedule",
+			"change": {"actions": ["create"], "after": {"policy_retention_in_days": 3, "description": ""}},
+		},
+		{
+			"address": "mgc_block_storage_schedule.null_ret",
+			"type": "mgc_block_storage_schedule",
+			"change": {"actions": ["create"], "after": {"policy_retention_in_days": null, "description": "Valid"}},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "[MGC.STORAGE.002][MEDIUM]")
+	some m2 in msgs
+	contains(m2, "[MGC.STORAGE.003][LOW]")
+}
+
+test_storage_004_fail_manual_snapshot if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_block_storage_snapshots.manual",
+		"type": "mgc_block_storage_snapshots",
+		"change": {"actions": ["create"], "after": {}},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.STORAGE.004][LOW]")
+}
+
+test_storage_008_fail_no_versioning if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_object_storage_buckets.no_ver",
+		"type": "mgc_object_storage_buckets",
+		"change": {"actions": ["create"], "after": {"versioning": false, "lock": true}},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.STORAGE.008][MEDIUM]")
+}

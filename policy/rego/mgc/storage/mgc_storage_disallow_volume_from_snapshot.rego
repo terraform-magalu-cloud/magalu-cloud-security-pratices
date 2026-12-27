@@ -20,7 +20,7 @@ deny contains msg if {
 	is_string(config.snapshot_id)
 	trim_space(config.snapshot_id) != ""
 
-	msg := sprintf("Volume '%s' is created from a snapshot. Prefer provisioning from a golden image or use database restore mechanisms.", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.005][LOW] Volume '%s' is created from a snapshot. Prefer provisioning from a golden image or use database restore mechanisms.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -30,5 +30,5 @@ deny contains msg if {
 	after_unknown := object.get(resource_change.change, "after_unknown", {})
 	object.get(after_unknown, "snapshot_id", false) == true
 
-	msg := sprintf("Volume '%s' is created from a snapshot. Prefer provisioning from a golden image or use database restore mechanisms.", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.005][LOW] Volume '%s' is created from a snapshot. Prefer provisioning from a golden image or use database restore mechanisms.", [resource_change.address])
 }

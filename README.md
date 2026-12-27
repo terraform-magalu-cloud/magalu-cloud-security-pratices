@@ -1,7 +1,10 @@
 # Magalu Cloud Security Practices
 
 [![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/terraform-magalu-cloud/magalu-cloud-security-pratices?style=for-the-badge&sort=semver)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/releases)
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/test.yaml?branch=main&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions)
+[![Policy Tests](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/test.yaml?branch=main&label=Policy%20Tests&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions/workflows/test.yaml)
+[![Pre-commit](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/pre-commit.yaml?branch=main&label=Pre-commit&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions/workflows/pre-commit.yaml)
+[![Docs Deploy](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/ci.yml?branch=main&label=Docs&style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
+[![Policies](https://img.shields.io/badge/Policies-55%20rules%20%7C%207%20domains-blue?style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
 [![License](https://img.shields.io/github/license/terraform-magalu-cloud/magalu-cloud-security-pratices?style=for-the-badge)](./LICENSE)
 
 Welcome to the **Magalu Cloud Security Hub** repository! This project provides a comprehensive, community-driven collection of security policies for **Magalu Cloud**, implemented as *Policy-as-Code*.
@@ -27,8 +30,9 @@ By integrating these checks into your CI/CD pipeline, you can automatically:
 You can use these policies to test your local Terraform plans in a few simple steps.
 
 ### Prerequisites
-- [Terraform](https://developer.hashicorp.com/terraform/downloads) (v1.0.0+)
-- [Conftest](https://www.conftest.dev/install/) (v0.25.0+)
+- [Terraform](https://developer.hashicorp.com/terraform/downloads) (`v1.5.0+`, or `v1.11.1+` for `examples/modules-*`)
+- [Conftest](https://www.conftest.dev/install/) (`v0.49.0+` — tested with `v0.56.0`)
+- [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa) (`v1.0.0+` — optional, for running unit tests and formatting)
 
 ### Usage
 
@@ -96,6 +100,39 @@ jobs:
 
       - name: Run Conftest Scan
         run: conftest test --policy ./security-policies/policy/rego/mgc/ tfplan.json
+```
+
+## Policy Coverage
+
+**55 Rego policies** (`import rego.v1`, evaluating `input.resource_changes`) across **7 Magalu Cloud domains**, fully compatible with root resources and child modules from [`terraform-magalu-cloud`](https://github.com/terraform-magalu-cloud):
+
+| Domain | Policy IDs | Rules |
+| --- | --- | ---: |
+| Container Registry | `MGC.CR.001` – `MGC.CR.005` | 5 |
+| Database (DBaaS) | `MGC.DB.001` – `MGC.DB.008` | 8 |
+| Kubernetes | `MGC.K8S.001` – `MGC.K8S.005` | 5 |
+| Load Balancer | `MGC.LB.001` – `MGC.LB.004` | 4 |
+| Network | `MGC.NET.001` – `MGC.NET.018` | 18 |
+| Storage (Object & Block) | `MGC.STORAGE.001` – `MGC.STORAGE.010` | 10 |
+| Virtual Machine | `MGC.VM.001` – `MGC.VM.005` | 5 |
+
+## Local Validation with Makefile
+
+```bash
+# Install OPA and Conftest into ~/.local/bin (no sudo required)
+make tools-install
+
+# Run syntax check, formatting check, and offline OPA unit tests
+make validate-rego
+
+# Generate real Terraform plans and validate direct provider examples
+make validate-examples
+
+# Generate real Terraform plans and validate terraform-magalu-cloud org module examples
+make validate-modules-examples
+
+# Validate any Terraform plan JSON against all policies
+make validate-plan PLAN=path/to/tfplan.json
 ```
 
 ## Policy Documentation

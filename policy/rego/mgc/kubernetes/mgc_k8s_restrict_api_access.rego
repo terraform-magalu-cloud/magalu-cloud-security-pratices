@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_array(object.get(config, "allowed_cidrs", null))
 
-	msg := sprintf("Kubernetes cluster '%s' does not define 'allowed_cidrs', defaulting to open access.", [resource_change.address])
+	msg := sprintf("[MGC.K8S.001][HIGH] Kubernetes cluster '%s' does not define 'allowed_cidrs', defaulting to open access.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,7 +36,7 @@ deny contains msg if {
 	is_array(config.allowed_cidrs)
 	count(config.allowed_cidrs) == 0
 
-	msg := sprintf("Kubernetes cluster '%s' does not define 'allowed_cidrs', defaulting to open access.", [resource_change.address])
+	msg := sprintf("[MGC.K8S.001][HIGH] Kubernetes cluster '%s' does not define 'allowed_cidrs', defaulting to open access.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -49,5 +49,5 @@ deny contains msg if {
 	cidr := config.allowed_cidrs[_]
 	cidr in {"0.0.0.0/0", "::/0"}
 
-	msg := sprintf("Kubernetes cluster '%s' allows unrestricted API access from '%s'.", [resource_change.address, cidr])
+	msg := sprintf("[MGC.K8S.001][HIGH] Kubernetes cluster '%s' allows unrestricted API access from '%s'.", [resource_change.address, cidr])
 }

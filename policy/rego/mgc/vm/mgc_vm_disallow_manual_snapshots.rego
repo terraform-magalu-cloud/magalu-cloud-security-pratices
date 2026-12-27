@@ -15,5 +15,5 @@ deny contains msg if {
 	resource_change.type == "mgc_virtual_machine_snapshots"
 	resource_change.change.actions != ["delete"]
 
-	msg := sprintf("Resource '%s' is a manual VM snapshot. Prefer automated backup schedules on the attached block storage volumes.", [resource_change.address])
+	msg := sprintf("[MGC.VM.004][LOW] Resource '%s' is a manual VM snapshot. Prefer automated backup schedules on the attached block storage volumes.", [resource_change.address])
 }

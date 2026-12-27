@@ -21,7 +21,7 @@ SPECIAL_NOTICES = {
 
 CATEGORY_CONFIG = {
     "Container Registry": ("container_registry", "Container Registry"),
-    "Virtual Machine": ("vm", "Virtual Machine"),
+    "Virtual Machine": ("virtual_machine", "Virtual Machine"),
     "Load Balancer": ("loadbalancer", "Load Balancer"),
 }
 

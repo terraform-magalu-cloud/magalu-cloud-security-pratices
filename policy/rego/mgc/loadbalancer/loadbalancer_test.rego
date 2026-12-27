@@ -71,3 +71,39 @@ test_lb_004_pass_computed_public_ip_id if {
 	}]}
 	count(msgs) == 0
 }
+
+test_lb_002_fail_tls_missing_cert if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_lbaas_network.external",
+		"type": "mgc_lbaas_network",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"visibility": "external",
+				"public_ip_id": "pub-ip-123",
+				"listeners": [{"name": "https", "protocol": "tls", "tls_certificate_name": ""}],
+				"backends": [{"name": "app", "health_check_name": "hc-app"}],
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.LB.002][MEDIUM]")
+}
+
+test_lb_004_fail_external_missing_public_ip if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_lbaas_network.external",
+		"type": "mgc_lbaas_network",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"visibility": "external",
+				"public_ip_id": null,
+				"listeners": [{"name": "https", "protocol": "tls", "tls_certificate_name": "cert-prod"}],
+				"backends": [{"name": "app", "health_check_name": "hc-app"}],
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.LB.004][HIGH]")
+}

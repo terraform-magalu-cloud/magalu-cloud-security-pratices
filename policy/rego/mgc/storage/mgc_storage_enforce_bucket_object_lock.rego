@@ -19,5 +19,5 @@ deny contains msg if {
 
 	object.get(config, "lock", false) != true
 
-	msg := sprintf("Object Storage Bucket '%s' does not have Object Lock enabled ('lock = true').", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.009][MEDIUM] Object Storage Bucket '%s' does not have Object Lock enabled ('lock = true').", [resource_change.address])
 }

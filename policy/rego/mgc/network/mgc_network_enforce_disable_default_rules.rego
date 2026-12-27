@@ -19,5 +19,5 @@ deny contains msg if {
 
 	object.get(config, "disable_default_rules", false) != true
 
-	msg := sprintf("Security Group '%s' does not explicitly set 'disable_default_rules = true'.", [resource_change.address])
+	msg := sprintf("[MGC.NET.009][MEDIUM] Security Group '%s' does not explicitly set 'disable_default_rules = true'.", [resource_change.address])
 }

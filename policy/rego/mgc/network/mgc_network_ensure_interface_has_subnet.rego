@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_array(object.get(config, "subnet_ids", null))
 
-	msg := sprintf("VPC Interface '%s' is being created without an association to 'subnet_ids'.", [resource_change.address])
+	msg := sprintf("[MGC.NET.016][MEDIUM] VPC Interface '%s' is being created without an association to 'subnet_ids'.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_array(config.subnet_ids)
 	count(config.subnet_ids) == 0
 
-	msg := sprintf("VPC Interface '%s' is being created without an association to 'subnet_ids'.", [resource_change.address])
+	msg := sprintf("[MGC.NET.016][MEDIUM] VPC Interface '%s' is being created without an association to 'subnet_ids'.", [resource_change.address])
 }

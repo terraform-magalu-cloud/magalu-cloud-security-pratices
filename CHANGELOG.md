@@ -2,47 +2,46 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.2.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.1.0...v0.2.0) (2026-12-13)
+## [0.3.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.2.0...v0.3.0) (2026-12-27)
 
+### Policy Updates & New Rules
+
+* **Database (`MGC.DB.008`):** Add policy to prevent explicitly disabling `deletion_protected` on DBaaS instances and clusters (`mgc_dbaas_instances`, `mgc_dbaas_clusters`).
+* **Container Registry (`MGC.CR.005`):** Add policy to audit static Container Registry user creation (`mgc_container_registry_user`).
+* **All 55 policies:** Prefix every violation message with `[ID][SEVERITY]` (e.g., `[MGC.NET.001][CRITICAL]`) for immediate triage in Conftest and CI logs.
+* **MGC.VM.002:** Fix child-module address matching in `vm_has_creation_sg_in_config` to eliminate false positives on VMs created inside modules (`terraform-mgc-virtual-machine@v3.3.0`).
+* **MGC.VM.001 & MGC.K8S.003:** Guard `input.configuration` write-only fallbacks against inactive (`count = 0`) resources.
+* **MGC.NET.008:** Detect `protocol = "all"` from `0.0.0.0/0` and `::/0` (closing false negative with `terraform-mgc-security-group@v2.1.0`).
+* **MGC.K8S.005:** Support `subnet_ids` on both `mgc_kubernetes_cluster` and `mgc_kubernetes_nodepool` (aligned with `terraform-mgc-kubernetes@v2.0.0` and `MagaluCloud/mgc >= 0.56.0`).
+* **MGC.VM.003:** Enforce `ssh_key_name` even when VMs are created from snapshots (`image = null`).
+* **MGC.STORAGE.002:** Guard against `policy_retention_in_days = null`.
+
+### MkDocs & Documentation
+
+* Rename Virtual Machine documentation page in MkDocs from `policies/vm.md` to `policies/virtual_machine.md` (keeping `policy/rego/mgc/vm/` intact).
+* Fix MkDocs `favicon` path (`assets/magalu-cloud-logo.png`), remove malformed `docs/stylesheets/extra.css `, and enforce `git diff --exit-code docs/` in CI to prevent stale generated docs.
+* Update `README.md` with updated status badges (`Policy Tests`, `Pre-commit`, `Docs`, `55 rules | 7 domains`, `License`), current tool prerequisites, 55-policy catalog, and `Makefile` validation commands.
+* Fix `CODEOWNERS` syntax, clean up `SECURITY.md` version table/formatting, and update `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/*` (with generic `vX.Y.Z` placeholder) for Policy-as-Code workflows.
+
+### Testing, Examples & CI/CD Improvements
+
+* Expand OPA unit test suite to **68 tests** (~79.8% coverage) and enforce `--threshold 75` with pinned OPA `v1.23.2` in `.github/workflows/test.yaml`.
+* Add `terraform-examples` CI job validating direct provider examples and `terraform-magalu-cloud` org module examples (`v1.0.0`/`v1.1.0`/`v2.0.0`/`v2.1.0`), using valid UUIDv4 mock credentials for `MagaluCloud/mgc v0.56.0`.
+* Add `examples/modules-live/` and `make test-modules-live` for `terraform-mgc-virtual-machine@v3.3.0` and `terraform-mgc-kubernetes@v2.0.0`.
+* Add `.github/workflows/gemini-code-assist.yaml` for automated defensive PR code reviews with:
+  * Native `system_instruction` payload field and strict public-repo security guardrails.
+  * Standard-library `urllib.request` (zero unpinned `pip install`), `x-goog-api-key` header, retry backoff (`time.sleep`), and `timeout=30` on GitHub API calls.
+  * Per-job least-privilege `permissions`, `...` PR delta diff + full modified file context, refined secret `sanitize()` regex (no false redaction on code identifiers), and `$GITHUB_STEP_SUMMARY` fallback.
+* Harden `Makefile`: `curl -fsSL` with pinned OPA `v1.23.2` in `tools-install`, `opa-check` prerequisite on example validation targets, and consistent non-zero exit code in `validate-plan` OPA fallback.
+
+## [0.2.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.1.0...v0.2.0) (2026-12-13)
 
 ### Features
 
 * Modernize Rego policies, expand coverage, add org examples and CI ([b33c2c6](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/b33c2c64e692e635f1655376b61a41eb0c35f067))
 
-## [Unreleased]
-
-### Added
-- **Container Registry domain (`MGC.CR.001` – `MGC.CR.004`)**: policies for HTTPS proxy cache URLs, proxy cache descriptions, least-privilege member roles (`guest`/`developer`), and avoiding mutable `latest` tag scans.
-- **Expanded policy coverage (6 new rules across existing domains)**:
-  - `MGC.STORAGE.009`: enforce Object Lock (`lock = true`) on Object Storage buckets.
-  - `MGC.STORAGE.010`: ensure Block Storage volumes have an attached backup schedule (`mgc_block_storage_schedule_attach`).
-  - `MGC.VM.005`: disallow attaching public IPs directly to VM interfaces (`mgc_network_public_ips_attach`).
-  - `MGC.NET.017` / `MGC.NET.018`: require descriptions on NAT Gateways (`mgc_network_nat_gateway`) and Subnet Pools (`mgc_network_subnetpools`).
-  - `MGC.DB.007`: require explicit `backup_start_at` window on DBaaS instances and clusters.
-- **Offline OPA unit test suites (`*_test.rego`)**: 39 unit tests across all 7 domains (`container_registry`, `database`, `kubernetes`, `loadbalancer`, `network`, `storage`, `vm`).
-- **Real Terraform examples (`examples/`)**:
-  - Direct provider examples (`examples/compliant`, `examples/non-compliant`) targeting `MagaluCloud/mgc >= 0.56.0`.
-  - Organization module examples (`examples/modules-compliant`, `examples/modules-non-compliant`) consuming the latest tagged releases of `terraform-mgc-virtual-vpc` (`v1.0.0`), `terraform-mgc-security-group` (`v2.1.0`), `terraform-mgc-object-storage` (`v1.1.0`), `terraform-mgc-container-registry` (`v1.0.0`), and `terraform-mgc-dbaas` (`v2.0.0`).
-- **Org-standard CI/CD & developer workflows**:
-  - `.github/workflows/test.yaml` (`opa check`, `opa fmt --fail`, `opa test`, MkDocs strict build).
-  - `.github/workflows/pr-validate.yaml`, `.github/workflows/pre-commit.yaml` + `.pre-commit-config.yaml`, `.github/workflows/release.yaml` + `.releaserc.json` (`semantic-release`), and `.github/workflows/telegram.yaml`.
-  - New `Makefile` targets: `help`, `tools-install`, `opa-check`, `fmt`, `fmt-check`, `test-unit`, `test-domain`, `validate-rego`, `validate-plan`, `plan-example`, `test-example*`, `validate-examples`, `validate-modules-examples`, `examples-clean`, `pre-commit`.
-
-### Changed
-- Migrated all Rego policies to `import rego.v1` and `input.resource_changes` (with `actions != ["delete"]` filtering and `after_unknown` guards), enabling full compatibility with child modules (`terraform-magalu-cloud/*`), variables, `locals`, and both OPA v1.x and Conftest.
-- Converted `__rego_metadata__` to a partial set rule (`__rego_metadata__ contains { ... }`) so all 53 policies compile together cleanly under `package main`.
-- Updated Object Storage policies (`MGC.STORAGE.006`, `MGC.STORAGE.007`, `MGC.STORAGE.008`) for `MagaluCloud/mgc >= 0.56.0` (`policy` JSON, `cors`, `versioning`) while retaining backwards compatibility with legacy attributes.
-- Hardened `MGC.DB.001` and `MGC.DB.002` to detect disabled backups (`backup_retention_days = null`).
-- Added `input.configuration` fallbacks for write-only attributes (`allocate_public_ipv4`, `creation_security_groups`, `enabled_server_group`) in `MGC.VM.001`, `MGC.VM.002`, and `MGC.K8S.003`.
-- Updated `scripts/generate_docs.py` to support trailing commas from `opa fmt`, render MkDocs Material severity admonitions properly, align `Virtual Machine` to `docs/policies/vm.md`, and include Container Registry.
-- Updated `README.md` (Apache-2.0 license alignment, fixed Conftest GitHub Actions snippet), `CONTRIBUTING.md` (aligned with `Makefile`), `docs/index.md`, and `.gitignore`.
-
-### Fixed
-- Fixed `MGC.VM.001` ordering bug and silent `terraform plan` failure handling in `test/run_tests.sh`.
-- Removed committed MkDocs static build artifacts (`site/`, root HTML/JS/CSS/search files) and orphaned `docs/policies/virtualmachine.md`.
-- Removed legacy `release-drafter` workflow in favor of `semantic-release`.
-
 ## [0.1.0] - 2025-10-27
 
 ### Added
-- Initial release with 43 Rego security policies across Database, Kubernetes, Load Balancer, Network, Storage, and Virtual Machine domains, Terraform test cases, and MkDocs documentation site.
+
+* Initial release with 43 Rego security policies across Database, Kubernetes, Load Balancer, Network, Storage, and Virtual Machine domains, Terraform test cases, and MkDocs documentation site.

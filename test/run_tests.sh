@@ -17,6 +17,7 @@ POLICY_MAP=(
     ["MGC.CR.002"]="container_registry/mgc_cr_ensure_proxy_cache_description.rego"
     ["MGC.CR.003"]="container_registry/mgc_cr_restrict_member_admin_role.rego"
     ["MGC.CR.004"]="container_registry/mgc_cr_disallow_latest_tag_scan.rego"
+    ["MGC.CR.005"]="container_registry/mgc_cr_disallow_static_user.rego"
 
     ["MGC.DB.001"]="database/mgc_db_instance_ensure_minimum_backup_retention.rego"
     ["MGC.DB.002"]="database/mgc_db_cluster_ensure_minimum_backup_retention.rego"
@@ -25,6 +26,7 @@ POLICY_MAP=(
     ["MGC.DB.005"]="database/mgc_db_instance_ensure_custom_parameter_group.rego"
     ["MGC.DB.006"]="database/mgc_db_cluster_ensure_custom_parameter_group.rego"
     ["MGC.DB.007"]="database/mgc_db_ensure_backup_window.rego"
+    ["MGC.DB.008"]="database/mgc_db_ensure_deletion_protection.rego"
 
     ["MGC.K8S.001"]="kubernetes/mgc_k8s_restrict_api_access.rego"
     ["MGC.K8S.002"]="kubernetes/mgc_k8s_ensure_cluster_description.rego"

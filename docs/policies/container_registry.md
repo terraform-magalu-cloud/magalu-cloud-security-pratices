@@ -47,3 +47,15 @@ Detects Container Registry vulnerability scans ('mgc_container_registry_scan') t
 
 **Source Code:** [mgc_cr_disallow_latest_tag_scan.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/container_registry/mgc_cr_disallow_latest_tag_scan.rego)
 ---
+
+## MGC.CR.005: Audit static Container Registry user creation via Terraform
+
+!!! info "Severity: LOW"
+
+**Category:** `Container Registry`
+
+**Description:**
+Detects 'mgc_container_registry_user' resources creating static registry users in Terraform state. Prefer short-lived or federated credentials.
+
+**Source Code:** [mgc_cr_disallow_static_user.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/container_registry/mgc_cr_disallow_static_user.rego)
+---

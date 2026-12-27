@@ -1,17 +1,20 @@
 ---
 name: 🐛 Bug report
-about: Report a problem with this Terraform module
+about: Report a false positive, false negative, or bug in a security policy
 title: "[BUG] "
 labels: ["bug"]
 ---
 
+### Affected Policy ID (if applicable)
+e.g., `MGC.NET.001`, `MGC.STORAGE.006`, or `N/A`
+
 ### Description
-A clear and concise description of what the bug is.
+A clear and concise description of the bug (false positive, false negative, or tooling error).
 
 ### Steps to Reproduce
-1. Go to '...'
-2. Run 'terraform apply'
-3. See error '...'
+1. Terraform snippet or `tfplan.json` excerpt
+2. Command executed (`conftest test ...` or `opa test ...`)
+3. Observed output
 
 ### Expected Behavior
 Describe what you expected to happen.
@@ -20,9 +23,10 @@ Describe what you expected to happen.
 Describe what actually happened.
 
 ### Environment
+- OPA / Conftest version: `x.x.x`
 - Terraform version: `x.x.x`
-- Module version: `x.x.x`
-- Provider(s): `aws`, `mgc`, etc.
+- `MagaluCloud/mgc` provider version: `x.x.x`
+- Policy repo version / tag: `vX.Y.Z`
 
 ### Additional context
-Add any other context or screenshots about the issue.
+Add any other context, logs, or screenshots about the issue.

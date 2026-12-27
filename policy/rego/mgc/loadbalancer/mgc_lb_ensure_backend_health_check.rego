@@ -20,7 +20,7 @@ deny contains msg if {
 	backend := config.backends[_]
 	not is_string(object.get(backend, "health_check_name", null))
 
-	msg := sprintf("Backend '%s' in Load Balancer '%s' does not have an associated 'health_check_name'.", [backend.name, resource_change.address])
+	msg := sprintf("[MGC.LB.003][MEDIUM] Backend '%s' in Load Balancer '%s' does not have an associated 'health_check_name'.", [backend.name, resource_change.address])
 }
 
 deny contains msg if {
@@ -34,5 +34,5 @@ deny contains msg if {
 	is_string(backend.health_check_name)
 	trim_space(backend.health_check_name) == ""
 
-	msg := sprintf("Backend '%s' in Load Balancer '%s' does not have an associated 'health_check_name'.", [backend.name, resource_change.address])
+	msg := sprintf("[MGC.LB.003][MEDIUM] Backend '%s' in Load Balancer '%s' does not have an associated 'health_check_name'.", [backend.name, resource_change.address])
 }

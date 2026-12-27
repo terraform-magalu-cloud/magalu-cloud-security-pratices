@@ -20,5 +20,5 @@ deny contains msg if {
 	object.get(config, "versioning", false) != true
 	object.get(config, "enable_versioning", false) != true
 
-	msg := sprintf("Object Storage Bucket '%s' does not have versioning enabled ('versioning = true').", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.008][MEDIUM] Object Storage Bucket '%s' does not have versioning enabled ('versioning = true').", [resource_change.address])
 }

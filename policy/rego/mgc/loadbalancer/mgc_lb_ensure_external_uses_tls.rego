@@ -22,5 +22,5 @@ deny contains msg if {
 	listener_protocols := {l.protocol | l := config.listeners[_]}
 	not "tls" in listener_protocols
 
-	msg := sprintf("External Load Balancer '%s' does not have any listener configured for 'tls'.", [resource_change.address])
+	msg := sprintf("[MGC.LB.001][HIGH] External Load Balancer '%s' does not have any listener configured for 'tls'.", [resource_change.address])
 }

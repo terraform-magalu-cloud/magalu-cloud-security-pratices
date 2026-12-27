@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_array(object.get(config, "dns_nameservers", null))
 
-	msg := sprintf("Subnet '%s' does not explicitly define 'dns_nameservers'.", [resource_change.address])
+	msg := sprintf("[MGC.NET.015][LOW] Subnet '%s' does not explicitly define 'dns_nameservers'.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_array(config.dns_nameservers)
 	count(config.dns_nameservers) == 0
 
-	msg := sprintf("Subnet '%s' does not explicitly define 'dns_nameservers'.", [resource_change.address])
+	msg := sprintf("[MGC.NET.015][LOW] Subnet '%s' does not explicitly define 'dns_nameservers'.", [resource_change.address])
 }

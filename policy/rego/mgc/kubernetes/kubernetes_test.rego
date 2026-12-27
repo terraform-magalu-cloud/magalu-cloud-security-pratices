@@ -68,3 +68,84 @@ test_k8s_005_fail_single_az if {
 	some msg in msgs
 	contains(msg, "fewer than 2 Availability Zones")
 }
+
+test_k8s_002_fail_missing_description if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_kubernetes_cluster.prod",
+		"type": "mgc_kubernetes_cluster",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"allowed_cidrs": ["10.0.0.0/24"],
+				"description": "",
+				"enabled_server_group": true,
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.K8S.002][LOW]")
+}
+
+test_k8s_003_fail_disabled_anti_affinity if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_kubernetes_cluster.prod",
+		"type": "mgc_kubernetes_cluster",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"allowed_cidrs": ["10.0.0.0/24"],
+				"description": "Prod",
+				"enabled_server_group": false,
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.K8S.003][MEDIUM]")
+}
+
+test_k8s_003_pass_count_zero_in_config if {
+	msgs := deny with input as {
+		"resource_changes": [],
+		"configuration": {"root_module": {"resources": [{
+			"address": "mgc_kubernetes_cluster.disabled",
+			"type": "mgc_kubernetes_cluster",
+			"expressions": {"enabled_server_group": {"constant_value": false}},
+		}]}},
+	}
+	count(msgs) == 0
+}
+
+test_k8s_005_fail_single_subnet_id if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_kubernetes_nodepool.workers",
+		"type": "mgc_kubernetes_nodepool",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"min_replicas": 2,
+				"max_replicas": 5,
+				"subnet_ids": ["subnet-a"],
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.K8S.005][MEDIUM]")
+}
+
+test_k8s_005_fail_cluster_single_subnet_id if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "module.k8s.mgc_kubernetes_cluster.this[0]",
+		"type": "mgc_kubernetes_cluster",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"allowed_cidrs": ["10.0.0.0/24"],
+				"description": "Prod cluster",
+				"enabled_server_group": true,
+				"subnet_ids": ["subnet-only-one"],
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.K8S.005][MEDIUM]")
+}

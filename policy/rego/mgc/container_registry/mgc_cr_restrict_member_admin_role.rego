@@ -20,5 +20,5 @@ deny contains msg if {
 	is_string(config.role)
 	not lower(config.role) in {"guest", "developer"}
 
-	msg := sprintf("Container Registry member '%s' is assigned role '%s'. Restrict registry member roles to 'guest' or 'developer' following least privilege.", [resource_change.address, config.role])
+	msg := sprintf("[MGC.CR.003][MEDIUM] Container Registry member '%s' is assigned role '%s'. Restrict registry member roles to 'guest' or 'developer' following least privilege.", [resource_change.address, config.role])
 }
