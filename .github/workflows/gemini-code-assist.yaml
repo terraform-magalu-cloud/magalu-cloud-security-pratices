@@ -194,10 +194,14 @@ jobs:
           }
 
           resp = None
+          print(f"Modelo: {gemini_model} | Arquivos modificados: {len(changed_files)} | Prompt: {len(prompt)} chars")
           for attempt in range(1, 4):
               try:
                   print(f"Enviando diff para o Gemini ({attempt}/3)...")
                   resp = requests.post(url, headers=headers, json=payload, timeout=120)
+                  if resp.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                      print(f"Status transitório ({resp.status_code}), tentando novamente...")
+                      continue
                   break
               except requests.exceptions.Timeout:
                   print(f"Timeout na tentativa {attempt}/3.")
@@ -210,8 +214,8 @@ jobs:
                       exit(0)
 
           if resp is None or resp.status_code != 200:
-              status = resp.status_code if resp else "Sem resposta"
-              err_text = resp.text if resp else ""
+              status = resp.status_code if resp is not None else "Sem resposta"
+              err_text = resp.text if resp is not None else ""
               print(f"Aviso: Erro ao chamar Gemini API ({status}): {err_text}")
               exit(0)
 
