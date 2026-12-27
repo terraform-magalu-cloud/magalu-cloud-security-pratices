@@ -16,14 +16,14 @@ tools-install: ## Install OPA and Conftest into ~/.local/bin (no sudo required)
 	@mkdir -p $(LOCAL_BIN)
 	@if [ ! -x "$(OPA)" ]; then \
 		echo "Installing OPA into $(LOCAL_BIN)/opa..."; \
-		curl -sSL -o $(LOCAL_BIN)/opa https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static; \
+		curl -fsSL -o $(LOCAL_BIN)/opa https://openpolicyagent.org/downloads/v1.23.2/opa_linux_amd64_static; \
 		chmod +x $(LOCAL_BIN)/opa; \
 	else \
 		echo "OPA already installed at $(OPA)"; \
 	fi
 	@if [ ! -x "$(CONFTEST)" ]; then \
 		echo "Installing Conftest v$(CONFTEST_VERSION) into $(LOCAL_BIN)/conftest..."; \
-		curl -sSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C $(LOCAL_BIN) conftest; \
+		curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C $(LOCAL_BIN) conftest; \
 		chmod +x $(LOCAL_BIN)/conftest; \
 	else \
 		echo "Conftest already installed at $(CONFTEST)"; \
@@ -56,7 +56,7 @@ fmt-check: ## Check Rego formatting without modifying files
 	@$(OPA) fmt --fail --diff $(POLICY_DIR)/
 
 .PHONY: validate-examples
-validate-examples: ## Generate real Terraform plans and validate both compliant and non-compliant examples
+validate-examples: opa-check ## Generate real Terraform plans and validate both compliant and non-compliant examples
 	@echo "==> [1/2] Generating plan and validating compliant example (expecting 0 violations)..."
 	@$(MAKE) plan-example EXAMPLE=examples/compliant
 	@if [ -x "$(CONFTEST)" ]; then \
@@ -91,7 +91,9 @@ validate-plan: ## Validate any Terraform JSON plan (usage: make validate-plan PL
 	@if [ -x "$(CONFTEST)" ]; then \
 		$(CONFTEST) test --policy $(POLICY_DIR)/ "$(PLAN)"; \
 	else \
-		$(OPA) eval --format pretty -d $(POLICY_DIR)/ -i "$(PLAN)" 'data.main.deny'; \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i "$(PLAN)" 'data.main.deny'); \
+		echo "$$out"; \
+		[ "$$out" = "[]" ] || exit 1; \
 	fi
 
 .PHONY: validate-rego
@@ -132,7 +134,7 @@ test-modules-live: ## Run terraform plan + Rego validation on VM & K8s org modul
 	@$(MAKE) test-example EXAMPLE=examples/modules-live
 
 .PHONY: validate-modules-examples
-validate-modules-examples: ## Generate plans and validate both org-module examples (compliant + non-compliant)
+validate-modules-examples: opa-check ## Generate plans and validate both org-module examples (compliant + non-compliant)
 	@echo "==> [1/2] Generating plan and validating modules-compliant example (expecting 0 violations)..."
 	@$(MAKE) plan-example EXAMPLE=examples/modules-compliant
 	@if [ -x "$(CONFTEST)" ]; then \

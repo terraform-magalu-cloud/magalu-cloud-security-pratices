@@ -26,7 +26,7 @@ Describe what actually happened.
 - OPA / Conftest version: `x.x.x`
 - Terraform version: `x.x.x`
 - `MagaluCloud/mgc` provider version: `x.x.x`
-- Policy repo version / tag: `v0.2.0`
+- Policy repo version / tag: `vX.Y.Z`
 
 ### Additional context
 Add any other context, logs, or screenshots about the issue.

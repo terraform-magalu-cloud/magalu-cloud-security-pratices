@@ -4,32 +4,35 @@ All notable changes to this project will be documented in this file.
 
 ## [0.3.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.2.0...v0.3.0) (2026-12-27)
 
-### Features
+### Policy Updates & New Rules
 
-* Add `MGC.DB.008` policy to prevent disabling `deletion_protected` on DBaaS instances and clusters.
-* Add `MGC.CR.005` policy to audit static Container Registry user creation (`mgc_container_registry_user`).
-* Prefix all 55 Rego violation messages with `[ID][SEVERITY]` for clearer triage in Conftest and CI outputs.
-* Expand OPA unit test suite to 68 tests (~79.8% coverage) and enforce `--threshold 75` in CI.
-* Add `terraform-examples` CI job to validate direct provider and `terraform-magalu-cloud` org module examples on every PR.
-* Add `examples/modules-live/` and `make test-modules-live` for `terraform-mgc-virtual-machine@v3.3.0` and `terraform-mgc-kubernetes@v2.0.0`.
-* Add `.github/workflows/gemini-code-assist.yaml` for automated defensive PR code reviews with full modified file context and secret sanitization.
-
-### Bug Fixes
-
-* **MGC.VM.002:** Fix child-module address matching in `vm_has_creation_sg_in_config` to prevent false positives on VMs created inside modules.
+* **Database (`MGC.DB.008`):** Add policy to prevent explicitly disabling `deletion_protected` on DBaaS instances and clusters (`mgc_dbaas_instances`, `mgc_dbaas_clusters`).
+* **Container Registry (`MGC.CR.005`):** Add policy to audit static Container Registry user creation (`mgc_container_registry_user`).
+* **All 55 policies:** Prefix every violation message with `[ID][SEVERITY]` (e.g., `[MGC.NET.001][CRITICAL]`) for immediate triage in Conftest and CI logs.
+* **MGC.VM.002:** Fix child-module address matching in `vm_has_creation_sg_in_config` to eliminate false positives on VMs created inside modules (`terraform-mgc-virtual-machine@v3.3.0`).
 * **MGC.VM.001 & MGC.K8S.003:** Guard `input.configuration` write-only fallbacks against inactive (`count = 0`) resources.
 * **MGC.NET.008:** Detect `protocol = "all"` from `0.0.0.0/0` and `::/0` (closing false negative with `terraform-mgc-security-group@v2.1.0`).
-* **MGC.K8S.005:** Support `subnet_ids` on both `mgc_kubernetes_cluster` and `mgc_kubernetes_nodepool` (aligned with `terraform-mgc-kubernetes@v2.0.0` and `mgc >= 0.56.0`).
+* **MGC.K8S.005:** Support `subnet_ids` on both `mgc_kubernetes_cluster` and `mgc_kubernetes_nodepool` (aligned with `terraform-mgc-kubernetes@v2.0.0` and `MagaluCloud/mgc >= 0.56.0`).
 * **MGC.VM.003:** Enforce `ssh_key_name` even when VMs are created from snapshots (`image = null`).
 * **MGC.STORAGE.002:** Guard against `policy_retention_in_days = null`.
-* Update mock credentials in `examples/*/variables.tf` to valid UUIDv4 values for `MagaluCloud/mgc v0.56.0`.
-* Fix `CODEOWNERS` syntax, `SECURITY.md` version table and formatting, MkDocs `favicon`, and remove malformed `docs/stylesheets/extra.css `.
 
-### Documentation
+### MkDocs & Documentation
 
-* Rename Virtual Machine documentation page in MkDocs from `policies/vm.md` to `policies/virtual_machine.md`.
-* Update `README.md` with 55-policy catalog, org module compatibility, and `Makefile` validation targets.
-* Update `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/*` for OPA/Rego Policy-as-Code workflows.
+* Rename Virtual Machine documentation page in MkDocs from `policies/vm.md` to `policies/virtual_machine.md` (keeping `policy/rego/mgc/vm/` intact).
+* Fix MkDocs `favicon` path (`assets/magalu-cloud-logo.png`), remove malformed `docs/stylesheets/extra.css `, and enforce `git diff --exit-code docs/` in CI to prevent stale generated docs.
+* Update `README.md` with updated status badges (`Policy Tests`, `Pre-commit`, `Docs`, `55 rules | 7 domains`, `License`), current tool prerequisites, 55-policy catalog, and `Makefile` validation commands.
+* Fix `CODEOWNERS` syntax, clean up `SECURITY.md` version table/formatting, and update `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/*` (with generic `vX.Y.Z` placeholder) for Policy-as-Code workflows.
+
+### Testing, Examples & CI/CD Improvements
+
+* Expand OPA unit test suite to **68 tests** (~79.8% coverage) and enforce `--threshold 75` with pinned OPA `v1.23.2` in `.github/workflows/test.yaml`.
+* Add `terraform-examples` CI job validating direct provider examples and `terraform-magalu-cloud` org module examples (`v1.0.0`/`v1.1.0`/`v2.0.0`/`v2.1.0`), using valid UUIDv4 mock credentials for `MagaluCloud/mgc v0.56.0`.
+* Add `examples/modules-live/` and `make test-modules-live` for `terraform-mgc-virtual-machine@v3.3.0` and `terraform-mgc-kubernetes@v2.0.0`.
+* Add `.github/workflows/gemini-code-assist.yaml` for automated defensive PR code reviews with:
+  * Native `system_instruction` payload field and strict public-repo security guardrails.
+  * Standard-library `urllib.request` (zero unpinned `pip install`), `x-goog-api-key` header, retry backoff (`time.sleep`), and `timeout=30` on GitHub API calls.
+  * Per-job least-privilege `permissions`, `...` PR delta diff + full modified file context, refined secret `sanitize()` regex (no false redaction on code identifiers), and `$GITHUB_STEP_SUMMARY` fallback.
+* Harden `Makefile`: `curl -fsSL` with pinned OPA `v1.23.2` in `tools-install`, `opa-check` prerequisite on example validation targets, and consistent non-zero exit code in `validate-plan` OPA fallback.
 
 ## [0.2.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.1.0...v0.2.0) (2026-12-13)
 
