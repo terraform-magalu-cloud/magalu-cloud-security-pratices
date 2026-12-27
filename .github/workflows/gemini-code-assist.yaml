@@ -202,7 +202,7 @@ jobs:
               }],
               "generationConfig": {
                   "temperature": 0.2,
-                  "maxOutputTokens": 2048
+                  "maxOutputTokens": 8192
               }
           }
 
@@ -239,9 +239,19 @@ jobs:
 
           result = resp.json()
           try:
-              review_text = sanitize(result["candidates"][0]["content"]["parts"][0]["text"])
+              candidate = result["candidates"][0]
+              parts = candidate.get("content", {}).get("parts", [])
+              raw_text = "\n".join(
+                  p.get("text", "") for p in parts if not p.get("thought") and p.get("text")
+              ).strip()
+              review_text = sanitize(raw_text)
           except Exception as e:
               print(f"Erro ao extrair resposta do modelo: {e}")
+              exit(0)
+
+          if not review_text:
+              finish_reason = candidate.get("finishReason", "UNKNOWN")
+              print(f"Aviso: resposta vazia do modelo (finishReason={finish_reason}). Nenhum comentário será postado.")
               exit(0)
 
           comment_body = (
