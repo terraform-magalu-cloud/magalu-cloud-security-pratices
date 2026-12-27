@@ -91,7 +91,7 @@ Detects security rules that expose a range of ports (more than one) to the publi
 **Category:** `Network`
 
 **Description:**
-Detects security rules that allow all traffic from all ports from the public internet.
+Detects security rules that allow all traffic from all ports from the public internet (omitted protocol/ports or protocol = 'all').
 
 **Source Code:** [mgc_network_deny_all_traffic_public.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/mgc/network/mgc_network_deny_all_traffic_public.rego)
 ---

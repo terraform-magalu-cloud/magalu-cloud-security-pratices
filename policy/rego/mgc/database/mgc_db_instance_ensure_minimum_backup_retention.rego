@@ -21,7 +21,7 @@ deny contains msg if {
 
 	object.get(config, "backup_retention_days", null) == null
 
-	msg := sprintf("DBaaS instance '%s' does not configure 'backup_retention_days' (backups may be disabled). Set at least 7 days.", [resource_change.address])
+	msg := sprintf("[MGC.DB.001][HIGH] DBaaS instance '%s' does not configure 'backup_retention_days' (backups may be disabled). Set at least 7 days.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -35,5 +35,5 @@ deny contains msg if {
 	retention := to_number(config.backup_retention_days)
 	retention < 7
 
-	msg := sprintf("DBaaS instance '%s' has a retention period of %v days, which is less than the minimum of 7 days.", [resource_change.address, retention])
+	msg := sprintf("[MGC.DB.001][HIGH] DBaaS instance '%s' has a retention period of %v days, which is less than the minimum of 7 days.", [resource_change.address, retention])
 }

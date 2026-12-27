@@ -23,5 +23,5 @@ deny contains msg if {
 	mask_size := to_number(split_cidr[1])
 	mask_size < 20
 
-	msg := sprintf("Subnet '%s' has a CIDR (%s) with a mask /%d, which is larger than the recommended /20.", [resource_change.address, config.cidr_block, mask_size])
+	msg := sprintf("[MGC.NET.014][MEDIUM] Subnet '%s' has a CIDR (%s) with a mask /%d, which is larger than the recommended /20.", [resource_change.address, config.cidr_block, mask_size])
 }

@@ -127,6 +127,10 @@ test-modules-compliant: ## Run terraform plan + Rego validation on examples/modu
 test-modules-non-compliant: ## Run terraform plan + Rego validation on examples/modules-non-compliant (org modules)
 	@$(MAKE) test-example EXAMPLE=examples/modules-non-compliant
 
+.PHONY: test-modules-live
+test-modules-live: ## Run terraform plan + Rego validation on VM & K8s org modules (requires real TF_VAR_api_key)
+	@$(MAKE) test-example EXAMPLE=examples/modules-live
+
 .PHONY: validate-modules-examples
 validate-modules-examples: ## Generate plans and validate both org-module examples (compliant + non-compliant)
 	@echo "==> [1/2] Generating plan and validating modules-compliant example (expecting 0 violations)..."

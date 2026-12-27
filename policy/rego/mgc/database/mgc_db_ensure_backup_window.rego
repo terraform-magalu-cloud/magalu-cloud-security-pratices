@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_string(object.get(config, "backup_start_at", null))
 
-	msg := sprintf("DBaaS resource '%s' does not define an explicit 'backup_start_at' window.", [resource_change.address])
+	msg := sprintf("[MGC.DB.007][LOW] DBaaS resource '%s' does not define an explicit 'backup_start_at' window.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_string(config.backup_start_at)
 	trim_space(config.backup_start_at) == ""
 
-	msg := sprintf("DBaaS resource '%s' does not define an explicit 'backup_start_at' window.", [resource_change.address])
+	msg := sprintf("[MGC.DB.007][LOW] DBaaS resource '%s' does not define an explicit 'backup_start_at' window.", [resource_change.address])
 }

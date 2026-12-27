@@ -1,18 +1,23 @@
 ---
-name: 🚀 Feature request
-about: Suggest a new idea or improvement for this module
+name: 🚀 Feature / New Policy Request
+about: Suggest a new Magalu Cloud security policy or repository improvement
 title: "[FEATURE] "
 labels: ["enhancement"]
 ---
 
-### Description
-Provide a clear and concise description of the feature or improvement.
+### Domain & Resource
+- Magalu Cloud Domain: (e.g., `Container Registry`, `Database`, `Kubernetes`, `Load Balancer`, `Network`, `Storage`, `Virtual Machine`)
+- Terraform Resource(s): (e.g., `mgc_network_vpcs_route`, `mgc_dbaas_clusters`)
+- Suggested Severity: `CRITICAL` / `HIGH` / `MEDIUM` / `LOW`
 
-### Motivation
-Why is this change valuable? What problem does it solve?
+### Description
+Provide a clear and concise description of the proposed security policy or improvement.
+
+### Motivation / Security Risk
+What misconfiguration or security risk does this policy prevent? Include a link to the official Magalu Cloud documentation if available.
 
 ### Suggested Implementation
-If possible, describe how you imagine this feature being implemented.
+Provide a minimal example of non-compliant vs. compliant Terraform configuration.
 
 ### Additional context
-Add any other relevant information or examples.
+Add any other relevant information or references.

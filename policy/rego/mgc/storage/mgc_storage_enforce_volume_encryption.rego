@@ -19,5 +19,5 @@ deny contains msg if {
 
 	object.get(config, "encrypted", false) != true
 
-	msg := sprintf("Block Storage volume '%s' is not configured for encryption ('encrypted = true').", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.001][HIGH] Block Storage volume '%s' is not configured for encryption ('encrypted = true').", [resource_change.address])
 }

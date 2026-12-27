@@ -21,7 +21,7 @@ deny contains msg if {
 
 	not is_string(object.get(config, "description", null))
 
-	msg := sprintf("Security Group Rule '%s' does not have a description.", [resource_change.address])
+	msg := sprintf("[MGC.NET.004][LOW] Security Group Rule '%s' does not have a description.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -36,5 +36,5 @@ deny contains msg if {
 	is_string(config.description)
 	trim_space(config.description) == ""
 
-	msg := sprintf("Security Group Rule '%s' does not have a description.", [resource_change.address])
+	msg := sprintf("[MGC.NET.004][LOW] Security Group Rule '%s' does not have a description.", [resource_change.address])
 }

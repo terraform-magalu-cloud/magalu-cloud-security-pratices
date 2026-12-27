@@ -18,7 +18,7 @@ edit_uri: ""
 theme:
   name: material
   logo: assets/magalu-cloud-logo.png
-  favicon: assets/favicon.png
+  favicon: assets/magalu-cloud-logo.png
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -65,7 +65,7 @@ nav:
         - Load Balancer: policies/loadbalancer.md
         - Network: policies/network.md
         - Storage: policies/storage.md
-        - VM: policies/vm.md
+        - Virtual Machine: policies/virtual_machine.md
 
 # Configurações extras
 extra:

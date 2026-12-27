@@ -98,3 +98,13 @@ test_cr_004_pass_pinned_tag_scan if {
 	}]}
 	count(msgs) == 0
 }
+
+test_cr_005_fail_static_user if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_container_registry_user.static",
+		"type": "mgc_container_registry_user",
+		"change": {"actions": ["create"], "after": {"username": "ci-user"}},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.CR.005][LOW]")
+}

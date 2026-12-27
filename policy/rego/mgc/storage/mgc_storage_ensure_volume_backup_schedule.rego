@@ -22,5 +22,5 @@ deny contains msg if {
 	]
 	count(attached_schedules) == 0
 
-	msg := sprintf("Block Storage volume '%s' has no automated backup schedule attachment ('mgc_block_storage_schedule_attach') in the plan.", [resource_change.address])
+	msg := sprintf("[MGC.STORAGE.010][MEDIUM] Block Storage volume '%s' has no automated backup schedule attachment ('mgc_block_storage_schedule_attach') in the plan.", [resource_change.address])
 }

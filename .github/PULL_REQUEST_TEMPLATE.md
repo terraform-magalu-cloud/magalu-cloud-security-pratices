@@ -1,4 +1,4 @@
-## 📘 Description
+## Description
 
 Please include a summary of the change and the related issue (if applicable).
 
@@ -6,33 +6,28 @@ Fixes # (issue)
 
 ---
 
-## 🧩 Type of change
+## Type of change
 
 - [ ] Bug fix
-- [ ] New feature
+- [ ] New policy / feature
 - [ ] Documentation update
+- [ ] CI / tooling improvement
 - [ ] Breaking change
 
 ---
 
-## 🧪 How Has This Been Tested?
+## How Has This Been Tested?
 
-Describe the tests you performed:
-- [ ] `terraform init`
-- [ ] `terraform validate`
-- [ ] `terraform plan`
-
----
-
-## ✅ Checklist
-
-- [ ] Code follows the project's style guidelines
-- [ ] Documentation has been updated
-- [ ] Tests have been added (if applicable)
-- [ ] Terraform validation passed
+- [ ] `make validate-rego` (`opa check`, `opa fmt --fail`, `opa test`)
+- [ ] `make validate-examples` / `make validate-modules-examples`
+- [ ] `make docs-build`
+- [ ] `make pre-commit`
 
 ---
 
-## 📎 Additional context
+## Checklist
 
-Add any relevant screenshots, diagrams, or logs here.
+- [ ] PR title follows Conventional Commits (`feat: ...`, `fix: ...`, etc.) with capitalized subject
+- [ ] New or updated policies include unit tests (`*_test.rego`)
+- [ ] Documentation regenerated with `make docs-gen`
+- [ ] No temporary `.terraform/`, `tfplan.*`, or `site/` artifacts committed

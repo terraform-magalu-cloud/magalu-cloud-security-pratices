@@ -10,11 +10,12 @@ __rego_metadata__ contains {
 	"category": "Virtual Machine",
 }
 
-vm_has_creation_sg_in_config(address) if {
+vm_has_creation_sg_in_config(change_address) if {
 	walk(input.configuration, [_, resource])
 	is_object(resource)
 	resource.type == "mgc_virtual_machine_instances"
-	resource.address == address
+	base_addr := regex.replace(change_address, `\[[^\]]+\]$`, "")
+	endswith(base_addr, resource.address)
 	resource.expressions.creation_security_groups
 }
 
@@ -30,7 +31,7 @@ deny contains msg if {
 
 	not is_array(object.get(config, "creation_security_groups", null))
 
-	msg := sprintf("VM instance '%s' does not explicitly define 'creation_security_groups' and will use the VPC's default security group.", [resource_change.address])
+	msg := sprintf("[MGC.VM.002][MEDIUM] VM instance '%s' does not explicitly define 'creation_security_groups' and will use the VPC's default security group.", [resource_change.address])
 }
 
 deny contains msg if {
@@ -45,5 +46,5 @@ deny contains msg if {
 	is_array(config.creation_security_groups)
 	count(config.creation_security_groups) == 0
 
-	msg := sprintf("VM instance '%s' does not explicitly define 'creation_security_groups' and will use the VPC's default security group.", [resource_change.address])
+	msg := sprintf("[MGC.VM.002][MEDIUM] VM instance '%s' does not explicitly define 'creation_security_groups' and will use the VPC's default security group.", [resource_change.address])
 }

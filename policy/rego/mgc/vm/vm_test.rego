@@ -66,3 +66,71 @@ test_vm_005_fail_public_ip_attach if {
 	some msg in msgs
 	contains(msg, "attaches a public IP directly")
 }
+
+test_vm_001_pass_count_zero_in_config if {
+	msgs := deny with input as {
+		"resource_changes": [],
+		"configuration": {"root_module": {"resources": [{
+			"address": "mgc_virtual_machine_instances.disabled",
+			"type": "mgc_virtual_machine_instances",
+			"expressions": {"allocate_public_ipv4": {"constant_value": true}},
+		}]}},
+	}
+	count(msgs) == 0
+}
+
+test_vm_002_pass_child_module_write_only_sg_in_config if {
+	msgs := deny with input as {
+		"resource_changes": [{
+			"address": "module.vm.mgc_virtual_machine_instances.this[0]",
+			"type": "mgc_virtual_machine_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"image": "cloud-ubuntu-24.04 LTS",
+					"allocate_public_ipv4": null,
+					"creation_security_groups": null,
+					"ssh_key_name": "my-key",
+				},
+			},
+		}],
+		"configuration": {"root_module": {"child_modules": [{
+			"address": "module.vm",
+			"resources": [{
+				"address": "mgc_virtual_machine_instances.this",
+				"type": "mgc_virtual_machine_instances",
+				"expressions": {"creation_security_groups": {"references": ["local.sgs"]}},
+			}],
+		}]}},
+	}
+	count(msgs) == 0
+}
+
+test_vm_004_fail_manual_snapshot if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_virtual_machine_snapshots.manual",
+		"type": "mgc_virtual_machine_snapshots",
+		"change": {"actions": ["create"], "after": {}},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.VM.004][LOW]")
+}
+
+test_vm_003_fail_snapshot_vm_without_ssh_key if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "module.vm.mgc_virtual_machine_instances.this[0]",
+		"type": "mgc_virtual_machine_instances",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"image": null,
+				"snapshot_id": "snap-123",
+				"allocate_public_ipv4": false,
+				"creation_security_groups": ["sg-1"],
+				"ssh_key_name": null,
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.VM.003][MEDIUM]")
+}

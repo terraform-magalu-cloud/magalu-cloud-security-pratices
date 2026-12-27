@@ -20,5 +20,5 @@ deny contains msg if {
 	is_string(config.url)
 	not startswith(lower(trim_space(config.url)), "https://")
 
-	msg := sprintf("Container Registry proxy cache '%s' uses a non-HTTPS upstream URL ('%s'). Use 'https://' to protect image pulls in transit.", [resource_change.address, config.url])
+	msg := sprintf("[MGC.CR.001][HIGH] Container Registry proxy cache '%s' uses a non-HTTPS upstream URL ('%s'). Use 'https://' to protect image pulls in transit.", [resource_change.address, config.url])
 }

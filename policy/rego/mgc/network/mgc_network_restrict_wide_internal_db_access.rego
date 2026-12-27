@@ -27,5 +27,5 @@ deny contains msg if {
 	port >= to_number(config.port_range_min)
 	port <= to_number(config.port_range_max)
 
-	msg := sprintf("Security Group Rule '%s' allows access to DB port %d from an overly broad internal CIDR (%s).", [resource_change.address, port, config.remote_ip_prefix])
+	msg := sprintf("[MGC.NET.011][MEDIUM] Security Group Rule '%s' allows access to DB port %d from an overly broad internal CIDR (%s).", [resource_change.address, port, config.remote_ip_prefix])
 }

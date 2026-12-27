@@ -100,3 +100,89 @@ test_db_007_fail_missing_backup_window if {
 	some msg in msgs
 	contains(msg, "backup_start_at")
 }
+
+test_db_002_fail_cluster_low_retention if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_clusters.prod",
+		"type": "mgc_dbaas_clusters",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": 3,
+				"backup_start_at": "03:00:00",
+				"parameter_group": "custom-pg",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.DB.002][HIGH]")
+}
+
+test_db_002_fail_cluster_disabled_backups if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_clusters.prod",
+		"type": "mgc_dbaas_clusters",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": null,
+				"backup_start_at": "03:00:00",
+				"parameter_group": "custom-pg",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.DB.002][HIGH]")
+}
+
+test_db_005_fail_instance_missing_pg if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_instances.prod",
+		"type": "mgc_dbaas_instances",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": 7,
+				"backup_start_at": "03:00:00",
+				"parameter_group": null,
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.DB.005][LOW]")
+}
+
+test_db_006_fail_cluster_missing_pg if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_clusters.prod",
+		"type": "mgc_dbaas_clusters",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": 7,
+				"backup_start_at": "03:00:00",
+				"parameter_group": "",
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.DB.006][LOW]")
+}
+
+test_db_008_fail_deletion_protected_false if {
+	msgs := deny with input as {"resource_changes": [{
+		"address": "mgc_dbaas_instances.prod",
+		"type": "mgc_dbaas_instances",
+		"change": {
+			"actions": ["create"],
+			"after": {
+				"backup_retention_days": 7,
+				"backup_start_at": "03:00:00",
+				"parameter_group": "custom-pg",
+				"deletion_protected": false,
+			},
+		},
+	}]}
+	some msg in msgs
+	contains(msg, "[MGC.DB.008][MEDIUM]")
+}

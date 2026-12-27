@@ -98,6 +98,39 @@ jobs:
         run: conftest test --policy ./security-policies/policy/rego/mgc/ tfplan.json
 ```
 
+## Policy Coverage
+
+**55 Rego policies** (`import rego.v1`, evaluating `input.resource_changes`) across **7 Magalu Cloud domains**, fully compatible with root resources and child modules from [`terraform-magalu-cloud`](https://github.com/terraform-magalu-cloud):
+
+| Domain | Policy IDs | Rules |
+| --- | --- | ---: |
+| Container Registry | `MGC.CR.001` – `MGC.CR.005` | 5 |
+| Database (DBaaS) | `MGC.DB.001` – `MGC.DB.008` | 8 |
+| Kubernetes | `MGC.K8S.001` – `MGC.K8S.005` | 5 |
+| Load Balancer | `MGC.LB.001` – `MGC.LB.004` | 4 |
+| Network | `MGC.NET.001` – `MGC.NET.018` | 18 |
+| Storage (Object & Block) | `MGC.STORAGE.001` – `MGC.STORAGE.010` | 10 |
+| Virtual Machine | `MGC.VM.001` – `MGC.VM.005` | 5 |
+
+## Local Validation with Makefile
+
+```bash
+# Install OPA and Conftest into ~/.local/bin (no sudo required)
+make tools-install
+
+# Run syntax check, formatting check, and offline OPA unit tests
+make validate-rego
+
+# Generate real Terraform plans and validate direct provider examples
+make validate-examples
+
+# Generate real Terraform plans and validate terraform-magalu-cloud org module examples
+make validate-modules-examples
+
+# Validate any Terraform plan JSON against all policies
+make validate-plan PLAN=path/to/tfplan.json
+```
+
 ## Policy Documentation
 
 All policies are fully documented with descriptions, severity ratings, and categories. For a user-friendly view, please visit our **[Security Hub documentation website](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)**.

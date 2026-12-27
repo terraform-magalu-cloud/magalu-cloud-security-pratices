@@ -25,5 +25,5 @@ deny contains msg if {
 	to_number(config.port_range_min) <= 22
 	to_number(config.port_range_max) >= 22
 
-	msg := sprintf("Resource '%s' exposes SSH (port 22) to the public internet.", [resource_change.address])
+	msg := sprintf("[MGC.NET.001][CRITICAL] Resource '%s' exposes SSH (port 22) to the public internet.", [resource_change.address])
 }
