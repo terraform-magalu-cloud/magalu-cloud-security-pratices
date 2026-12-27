@@ -2,8 +2,8 @@ name: Gemini Code Assist Review
 
 on:
   push:
-    branches-ignore:
-      - 'gh-pages'
+    branches:
+      - main
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
@@ -251,6 +251,24 @@ jobs:
               "---\n"
               "*Revisão automática gerada com foco em boas práticas de Policy-as-Code (OPA/Rego) e proteção de dados sensíveis.*"
           )
+
+          # Se não veio PR_NUMBER (ex.: push ou workflow_dispatch em branch de PR), tenta localizar PR aberto para o commit
+          if not pr_number and repo and after_sha and gh_token:
+              try:
+                  pr_lookup = requests.get(
+                      f"https://api.github.com/repos/{repo}/commits/{after_sha}/pulls",
+                      headers={
+                          "Authorization": f"Bearer {gh_token}",
+                          "Accept": "application/vnd.github+json",
+                      },
+                      timeout=30,
+                  )
+                  if pr_lookup.status_code == 200:
+                      open_prs = [p for p in pr_lookup.json() if p.get("state") == "open"]
+                      if open_prs:
+                          pr_number = str(open_prs[0]["number"])
+              except Exception as lookup_err:
+                  print(f"Nota: não foi possível consultar PR associado ao commit: {lookup_err}")
 
           if pr_number:
               gh_url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
