@@ -13,6 +13,7 @@ __rego_metadata__ contains {
 sec001_is_sensitive_name(name) if {
 	n := lower(name)
 	regex.match(`(password|passwd|secret|token|api_key|private_key|access_key|client_secret|credential|dsn|conn_str)`, n)
+	not regex.match(`^(enable|disable|create|fetch|use|allow|skip|include|exclude|has|is|should|auto|manage|rotate|generate)_`, n)
 	not regex.match(`_(name|id|ids|arn|path|ttl|length|enabled|count|rotation_days|version)$`, n)
 }
 

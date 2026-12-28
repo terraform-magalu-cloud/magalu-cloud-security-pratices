@@ -17,6 +17,7 @@ test_sec_001_pass_sensitive_flag_and_allowlisted_names if {
 		"key_pair_id": {"default": "kp-123"},
 		"password_min_length": {"default": 12},
 		"token_ttl": {"default": 3600},
+		"fetch_credentials": {"default": false},
 	}}}}
 	count(msgs) == 0
 }
