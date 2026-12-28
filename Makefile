@@ -268,10 +268,10 @@ test-clean: ## Clean up ONLY Terraform artifacts from test case directories
 	@echo "Test artifacts cleaned."
 
 .PHONY: docs-deps
-docs-deps: ## Install dependencies for documentation (mkdocs + mkdocs-material in .venv)
+docs-deps: ## Install pinned documentation dependencies into .venv
 	@echo "Installing MkDocs dependencies into $(VENV_DIR)..."
 	@python3 -m venv $(VENV_DIR)
-	@$(VENV_DIR)/bin/pip install --upgrade pip mkdocs mkdocs-material
+	@$(VENV_DIR)/bin/pip install --upgrade pip && $(VENV_DIR)/bin/pip install -r requirements-docs.txt
 
 .PHONY: docs-gen
 docs-gen: ## Generate policy markdown files from .rego metadata
