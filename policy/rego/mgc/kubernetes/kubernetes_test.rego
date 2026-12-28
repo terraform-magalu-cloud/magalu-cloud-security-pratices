@@ -149,3 +149,27 @@ test_k8s_005_fail_cluster_single_subnet_id if {
 	some msg in msgs
 	contains(msg, "[MGC.K8S.005][MEDIUM]")
 }
+
+test_k8s_003_fail_write_only_disabled_in_config if {
+	msgs := deny with input as {
+		"resource_changes": [{
+			"address": "mgc_kubernetes_cluster.wo_disabled",
+			"type": "mgc_kubernetes_cluster",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"allowed_cidrs": ["10.0.0.0/24"],
+					"description": "Cluster with write-only anti-affinity disabled",
+					"subnet_ids": ["subnet-a", "subnet-b"],
+				},
+			},
+		}],
+		"configuration": {"root_module": {"resources": [{
+			"address": "mgc_kubernetes_cluster.wo_disabled",
+			"type": "mgc_kubernetes_cluster",
+			"expressions": {"enabled_server_group": {"constant_value": false}},
+		}]}},
+	}
+	some msg in msgs
+	contains(msg, "[MGC.K8S.003][MEDIUM]")
+}

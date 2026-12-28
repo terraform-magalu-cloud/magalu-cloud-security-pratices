@@ -125,3 +125,54 @@ test_sec_007_pass_dynamic_references_in_locals_and_provider if {
 	}
 	count(msgs) == 0
 }
+
+test_hcl_metadata_integrity if {
+	valid_severities := {"CRITICAL", "HIGH", "MEDIUM", "LOW"}
+	count(__rego_metadata__) == 5
+	every meta in __rego_metadata__ {
+		startswith(meta.id, "MGC.")
+		is_string(meta.title)
+		trim_space(meta.title) != ""
+		is_string(meta.description)
+		trim_space(meta.description) != ""
+		meta.severity in valid_severities
+		meta.category == "HCL Static Analysis"
+	}
+}
+
+test_hcl_v071_array_wrapped_blocks_and_blank_values if {
+	deny_msgs := deny with input as {
+		"variable": {
+			"vpc_cidr": [{
+				"type": "   ",
+				"description": "   ",
+			}],
+			"malformed_var": "not-a-block",
+		},
+		"output": {
+			"out_blank": [{"description": "   ", "value": "${var.vpc_cidr}"}],
+			"malformed_out": 123,
+		},
+	}
+	some m1 in deny_msgs
+	contains(m1, "[MGC.VAR.001][MEDIUM]")
+	some m2 in deny_msgs
+	contains(m2, "[MGC.VAR.002][LOW]")
+	some m3 in deny_msgs
+	contains(m3, "[MGC.VAR.003][LOW] Variable 'vpc_cidr'")
+	some m4 in deny_msgs
+	contains(m4, "[MGC.VAR.003][LOW] Output 'out_blank'")
+
+	warn_msgs := warn with input as {
+		"variable": {
+			"api_token": [{
+				"type": "${string}",
+				"description": "API token",
+				"sensitive": true,
+			}],
+			"malformed_var": 42,
+		},
+	}
+	some w1 in warn_msgs
+	contains(w1, "[MGC.SEC.006][LOW]")
+}

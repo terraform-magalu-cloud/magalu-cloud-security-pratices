@@ -287,3 +287,91 @@ test_net_008_fail_protocol_all_public if {
 	some msg in msgs
 	contains(msg, "[MGC.NET.008][CRITICAL]")
 }
+
+test_net_015_016_after_unknown_and_config_fallback if {
+	fail_msgs := deny with input as {
+		"resource_changes": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_no_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"change": {
+					"actions": ["create"],
+					"after": {"description": "Subnet with unknown dns", "cidr_block": "10.0.1.0/24"},
+					"after_unknown": {"dns_nameservers": true},
+				},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.null_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"change": {
+					"actions": ["create"],
+					"after": {"subnet_ids": null},
+				},
+			},
+		],
+		"configuration": {"root_module": {"resources": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_no_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"expressions": {"cidr_block": {"constant_value": "10.0.1.0/24"}},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.null_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"expressions": {},
+			},
+		]}},
+	}
+	some m15 in fail_msgs
+	contains(m15, "[MGC.NET.015][LOW]")
+	some m16 in fail_msgs
+	contains(m16, "[MGC.NET.016][MEDIUM]")
+
+	pass_msgs := deny with input as {
+		"resource_changes": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_with_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"change": {
+					"actions": ["create"],
+					"after": {"description": "Subnet with ref dns", "cidr_block": "10.0.1.0/24"},
+					"after_unknown": {"dns_nameservers": true},
+				},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.ref_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"change": {
+					"actions": ["create"],
+					"after": {"subnet_ids": null},
+				},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.const_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"change": {
+					"actions": ["create"],
+					"after": {"subnet_ids": null},
+				},
+			},
+		],
+		"configuration": {"root_module": {"resources": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_with_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"expressions": {"dns_nameservers": {"references": ["var.dns_servers"]}},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.ref_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"expressions": {"subnet_ids": {"references": ["mgc_network_vpcs_subnets.app.id"]}},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.const_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"expressions": {"subnet_ids": {"constant_value": ["subnet-123"]}},
+			},
+		]}},
+	}
+	count(pass_msgs) == 0
+}

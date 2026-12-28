@@ -37,8 +37,8 @@ jobs:
 
       - name: Run OPA unit tests with coverage threshold
         run: |
-          opa test -v --coverage --threshold 75 policy/rego/mgc/
-          opa test -v --coverage --threshold 75 policy/rego/hcl/
+          opa test -v --coverage --threshold 90 policy/rego/mgc/
+          opa test -v --coverage --threshold 90 policy/rego/hcl/
 
       - name: Validate shell test runner syntax
         run: bash -n test/run_tests.sh
