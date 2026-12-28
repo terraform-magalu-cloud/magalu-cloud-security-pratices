@@ -206,19 +206,20 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 	if [ $$rc -eq 0 ]; then \
 		echo "ERROR: Expected violations in examples/hcl-non-compliant/main.tf, but got 0!"; exit 1; \
 	fi; \
-	for id in MGC.VAR.001 MGC.VAR.002 MGC.VAR.003 MGC.SEC.006 MGC.SEC.007; do \
+	for pol in $(HCL_POLICY_DIR)/*.rego; do \
+		case "$$pol" in *_test.rego|*/hcl_helpers.rego) continue;; esac; \
+		id=$$(sed -n 's/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "$$pol" | head -n 1); \
+		[ -n "$$id" ] || { echo "ERROR: Missing __rego_metadata__ id in $$pol"; exit 1; }; \
 		echo "$$out" | grep -Fq "[$$id]" || { echo "ERROR: Expected policy $$id to trigger on examples/hcl-non-compliant/main.tf!"; exit 1; }; \
 	done; \
 	echo "OK: HCL non-compliant example triggered all expected Layer 2 policies."
 	@echo ""
-	@echo "==> [3/3] Validating individual HCL2 test cases (10 scenarios)..."
-	@for pair in \
-		"MGC.SEC.006:mgc_sec_recommend_ephemeral_variable.rego" \
-		"MGC.SEC.007:mgc_sec_disallow_hardcoded_secrets_hcl.rego" \
-		"MGC.VAR.001:mgc_var_ensure_validation_block.rego" \
-		"MGC.VAR.002:mgc_var_ensure_explicit_type.rego" \
-		"MGC.VAR.003:mgc_var_ensure_description.rego"; do \
-		id=$${pair%%:*}; file=$${pair#*:}; pol="$(HCL_POLICY_DIR)/$$file"; helper="$(HCL_POLICY_DIR)/hcl_helpers.rego"; \
+	@echo "==> [3/3] Validating individual HCL2 test cases (auto-discovered from $(HCL_POLICY_DIR)/)..."
+	@helper="$(HCL_POLICY_DIR)/hcl_helpers.rego"; count=0; \
+	for pol in $(HCL_POLICY_DIR)/*.rego; do \
+		case "$$pol" in *_test.rego|*/hcl_helpers.rego) continue;; esac; \
+		id=$$(sed -n 's/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "$$pol" | head -n 1); \
+		[ -n "$$id" ] || { echo "ERROR: Missing __rego_metadata__ id in $$pol"; exit 1; }; \
 		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" --policy "$$helper" --policy "$$pol" 2>&1); \
 		rc=$$?; \
 		if [ $$rc -eq 0 ] || ! echo "$$out" | grep -Fq "[$$id]"; then \
@@ -230,8 +231,9 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 			echo "$$out"; \
 			echo "ERROR: test/cases/$$id/pass/main.tf should have passed!"; exit 1; \
 		fi; \
-	done
-	@echo "OK: All 10 individual HCL2 test scenarios passed."
+		count=$$((count + 2)); \
+	done; \
+	echo "OK: All $$count individual HCL2 test scenarios passed."
 
 .PHONY: examples-clean
 examples-clean: ## Clean Terraform artifacts from examples/ directories

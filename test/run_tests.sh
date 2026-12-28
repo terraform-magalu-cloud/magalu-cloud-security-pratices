@@ -95,15 +95,26 @@ POLICY_MAP=(
     ["MGC.VM.005"]="vm/mgc_vm_disallow_public_ip_attach.rego"
 )
 
-# --- MAPA DE POLÍTICAS HCL2 (Camada 2 — Análise Estática direta em *.tf) ---
+# Filtro opcional por camada: --hcl-only | --plan-only
+LAYER_FILTER="all"
+for arg in "$@"; do
+    case "${arg}" in
+        --hcl-only) LAYER_FILTER="hcl" ;;
+        --plan-only) LAYER_FILTER="plan" ;;
+        *) echo "Usage: $0 [--hcl-only|--plan-only]"; exit 1 ;;
+    esac
+done
+
+# --- MAPA DE POLÍTICAS HCL2 (Camada 2 — descoberta dinâmica via __rego_metadata__) ---
 declare -A HCL_POLICY_MAP
-HCL_POLICY_MAP=(
-    ["MGC.SEC.006"]="mgc_sec_recommend_ephemeral_variable.rego"
-    ["MGC.SEC.007"]="mgc_sec_disallow_hardcoded_secrets_hcl.rego"
-    ["MGC.VAR.001"]="mgc_var_ensure_validation_block.rego"
-    ["MGC.VAR.002"]="mgc_var_ensure_explicit_type.rego"
-    ["MGC.VAR.003"]="mgc_var_ensure_description.rego"
-)
+for hcl_file in "${HCL_POLICY_ROOT_PATH}"/*.rego; do
+    hcl_base=$(basename "${hcl_file}")
+    case "${hcl_base}" in *_test.rego|hcl_helpers.rego) continue ;; esac
+    hcl_id=$(sed -n 's/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "${hcl_file}" | head -n 1)
+    if [ -n "${hcl_id}" ]; then
+        HCL_POLICY_MAP["${hcl_id}"]="${hcl_base}"
+    fi
+done
 
 
 # Cores
@@ -120,22 +131,22 @@ fi
 for policy_dir in "${TEST_CASES_DIR}"/*; do
     if [ -d "${policy_dir}" ]; then
         POLICY_ID=$(basename "${policy_dir}")
-
-
-        echo -e "\n${YELLOW}► Testing Policy: ${POLICY_ID}${NC}"
-
         policy_file_name=${POLICY_MAP[${POLICY_ID}]}
         IS_HCL_POLICY=false
 
         if [ -n "${policy_file_name}" ]; then
+            [ "${LAYER_FILTER}" = "hcl" ] && continue
             POLICY_FILE="${POLICY_ROOT_PATH}/${policy_file_name}"
         elif [ -n "${HCL_POLICY_MAP[${POLICY_ID}]}" ]; then
+            [ "${LAYER_FILTER}" = "plan" ] && continue
             POLICY_FILE="${HCL_POLICY_ROOT_PATH}/${HCL_POLICY_MAP[${POLICY_ID}]}"
             IS_HCL_POLICY=true
         else
             echo -e "  └─ ${RED}[ERROR]${NC} No policy file mapped for ID ${POLICY_ID} in run_tests.sh. Skipping."
             ((FAIL_COUNT++)); continue;
         fi
+
+        echo -e "\n${YELLOW}► Testing Policy: ${POLICY_ID}${NC}"
 
         if [ ! -f "${POLICY_FILE}" ]; then
             echo -e "  └─ ${RED}[ERROR]${NC} Policy file not found at ${POLICY_FILE}. Skipping."
