@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+### Features
+
+* **Layer 2 — HCL Static Analysis (`policy/rego/hcl/`, `MGC.VAR.001` – `MGC.VAR.003`, `MGC.SEC.006` – `MGC.SEC.007`):** Add 5 static HCL2 policies evaluated directly on `*.tf` files via `conftest test --parser hcl2`, expanding total coverage to **65 policies across 9 domains** ([ff9bcc2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/ff9bcc240f4fc8fb0062a53e672e6435983fdf35)):
+  * `MGC.VAR.001` (`MEDIUM`): Require a `validation` block on critical variables (CIDRs, regions, AZs, ports, roles, engines, protocols, retention).
+  * `MGC.VAR.002` (`LOW`): Require an explicit `type` declaration on all `variable` blocks.
+  * `MGC.VAR.003` (`LOW`): Require a non-empty `description` on all `variable` and `output` blocks.
+  * `MGC.SEC.006` (`LOW`, `warn`): Recommend `ephemeral = true` (Terraform 1.10+) for transient credential variables.
+  * `MGC.SEC.007` (`CRITICAL`): Disallow hardcoded secret literals in `locals` and `provider "mgc"` blocks while allowing dynamic Terraform references.
+* **CI, Makefile & Documentation Automation:** Add `make validate-hcl`, integrate `policy/rego/hcl/` into `opa-check`, `fmt`, `test-unit`, `test-domain`, and `.github/workflows/test.yaml`, and update `scripts/generate_docs.py` to scan both `policy/rego/mgc` and `policy/rego/hcl` ([f6851cd](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/f6851cd664c82055b6f0973395a5635cfcb85542)).
+
+### Testing, Examples & Documentation
+
+* Add 8 OPA unit tests in `policy/rego/hcl/hcl_test.rego` (bringing total to **88 OPA unit tests**, enforced at `--threshold 75` in CI) ([ff9bcc2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/ff9bcc240f4fc8fb0062a53e672e6435983fdf35)).
+* Add 10 individual HCL2 test scenarios (`test/cases/MGC.VAR.001` – `003` and `MGC.SEC.006` – `007`) and direct `--parser hcl2 --fail-on-warn` support in `test/run_tests.sh` (**130 total scenarios** in `make test`) ([6f62824](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/6f62824e7cc6e4cbefb7d4ece7627a14c62586a4), [e017468](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/e01746840852cd054519d35e9b69ac12d00f847b)).
+* Add `examples/hcl-compliant/main.tf` and `examples/hcl-non-compliant/main.tf` ([05ffd52](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/05ffd52307dac82e8919edb030047a8bf8398478)).
+* Generate `docs/policies/hcl.md`, register **HCL Static Analysis** in `mkdocs.yml`, and update `README.md` (`65 rules | 9 domains`) ([7cc3521](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/7cc3521d448abf999c9021611e1d2a750202cbc2), [f6851cd](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/f6851cd664c82055b6f0973395a5635cfcb85542)).
+
 ## [0.4.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 ### Features & New Security Domain (`MGC.SEC.*`)
