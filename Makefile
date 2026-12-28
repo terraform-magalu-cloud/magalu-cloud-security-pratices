@@ -38,13 +38,13 @@ opa-check: ## Check Rego syntax and compilation across all policies
 	@$(OPA) check $(HCL_POLICY_DIR)/
 
 .PHONY: test-unit
-test-unit: ## Run fast offline OPA unit tests for all Rego policies (with 75% coverage gate)
+test-unit: ## Run fast offline OPA unit tests for all Rego policies (with 90% coverage gate)
 	@echo "Running OPA unit tests (plan policies)..."
 	@$(OPA) test -v $(POLICY_DIR)/
-	@$(OPA) test --coverage --threshold 75 $(POLICY_DIR)/ >/dev/null
+	@$(OPA) test --coverage --threshold 90 $(POLICY_DIR)/ >/dev/null
 	@echo "Running OPA unit tests (HCL static policies)..."
 	@$(OPA) test -v $(HCL_POLICY_DIR)/
-	@$(OPA) test --coverage --threshold 75 $(HCL_POLICY_DIR)/ >/dev/null
+	@$(OPA) test --coverage --threshold 90 $(HCL_POLICY_DIR)/ >/dev/null
 
 .PHONY: test-domain
 test-domain: ## Run OPA unit tests for one domain (usage: make test-domain DOMAIN=storage)
