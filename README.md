@@ -31,7 +31,7 @@ You can use these policies to test your local Terraform plans in a few simple st
 
 ### Prerequisites
 - [Terraform](https://developer.hashicorp.com/terraform/downloads) (`v1.5.0+`, or `v1.11.1+` for `examples/modules-*`)
-- [Conftest](https://www.conftest.dev/install/) (`v0.49.0+` — tested with `v0.56.0`)
+- [Conftest](https://www.conftest.dev/install/) (`v0.49.0+` — tested with `v0.71.1`; policies use `import rego.v1` for compatibility)
 - [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa) (`v1.0.0+` — optional, for running unit tests and formatting)
 
 ### Usage
@@ -100,7 +100,7 @@ jobs:
 
       - name: Install Conftest
         run: |
-          CONFTEST_VERSION="0.56.0"
+          CONFTEST_VERSION="0.71.1"
           curl -sSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" | tar -xz -C /usr/local/bin conftest
 
       - name: Run Conftest Scan

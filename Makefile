@@ -6,7 +6,7 @@ MKDOCS := $(if $(wildcard $(VENV_DIR)/bin/mkdocs),$(VENV_DIR)/bin/mkdocs,mkdocs)
 LOCAL_BIN := $(HOME)/.local/bin
 OPA := $(shell command -v opa 2>/dev/null || echo $(LOCAL_BIN)/opa)
 CONFTEST := $(shell command -v conftest 2>/dev/null || echo $(LOCAL_BIN)/conftest)
-CONFTEST_VERSION := 0.56.0
+CONFTEST_VERSION := 0.71.1
 
 .PHONY: help
 help: ## Show available make targets
@@ -22,12 +22,13 @@ tools-install: ## Install OPA and Conftest into ~/.local/bin (no sudo required)
 	else \
 		echo "OPA already installed at $(OPA)"; \
 	fi
-	@if [ ! -x "$(CONFTEST)" ]; then \
+	@if [ ! -x "$(CONFTEST)" ] || ! "$(CONFTEST)" --version 2>/dev/null | grep -Eq "Conftest:[[:space:]]*v?$(CONFTEST_VERSION)([[:space:]]|$$)"; then \
 		echo "Installing Conftest v$(CONFTEST_VERSION) into $(LOCAL_BIN)/conftest..."; \
-		curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C $(LOCAL_BIN) conftest; \
+		set -o pipefail && \
+		curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C $(LOCAL_BIN) conftest && \
 		chmod +x $(LOCAL_BIN)/conftest; \
 	else \
-		echo "Conftest already installed at $(CONFTEST)"; \
+		echo "Conftest v$(CONFTEST_VERSION) already installed at $(CONFTEST)"; \
 	fi
 
 .PHONY: opa-check
