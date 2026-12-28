@@ -5,6 +5,7 @@ set -o pipefail
 # --- Configuração ---
 POLICY_ROOT_PATH="../policy/rego/mgc"
 HCL_POLICY_ROOT_PATH="../policy/rego/hcl"
+HCL_HELPER_FILE="${HCL_POLICY_ROOT_PATH}/hcl_helpers.rego"
 TEST_CASES_DIR="./cases"
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -149,7 +150,7 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
             ((TOTAL_SCENARIOS++))
             echo "  ├─ Running FAIL case (expected to fail)..."
             if [ "${IS_HCL_POLICY}" = true ]; then
-                if ! conftest test --parser hcl2 --fail-on-warn "${FAIL_DIR}/main.tf" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                if ! conftest test --parser hcl2 --fail-on-warn "${FAIL_DIR}/main.tf" --policy "${HCL_HELPER_FILE}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
                     echo -e "  │  └─ ${GREEN}[PASS]${NC} Policy correctly failed as expected."
                     ((PASS_COUNT++))
                 else
@@ -178,11 +179,11 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
             ((TOTAL_SCENARIOS++))
             echo "  └─ Running PASS case (expected to pass)..."
             if [ "${IS_HCL_POLICY}" = true ]; then
-                if conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                if conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" --policy "${HCL_HELPER_FILE}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
                     echo -e "     └─ ${GREEN}[PASS]${NC} Policy correctly passed as expected."
                     ((PASS_COUNT++))
                 else
-                    conftest_output=$(conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" --policy "${POLICY_FILE}" 2>&1)
+                    conftest_output=$(conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" --policy "${HCL_HELPER_FILE}" --policy "${POLICY_FILE}" 2>&1)
                     echo -e "     └─ ${RED}[FAIL]${NC} Policy failed unexpectedly (false positive)."
                     echo -e "        Error: ${conftest_output}"
                     ((FAIL_COUNT++))

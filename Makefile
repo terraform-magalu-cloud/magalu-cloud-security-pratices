@@ -210,14 +210,14 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 		"MGC.VAR.001:mgc_var_ensure_validation_block.rego" \
 		"MGC.VAR.002:mgc_var_ensure_explicit_type.rego" \
 		"MGC.VAR.003:mgc_var_ensure_description.rego"; do \
-		id=$${pair%%:*}; file=$${pair#*:}; pol="$(HCL_POLICY_DIR)/$$file"; \
-		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" --policy "$$pol" 2>&1); \
+		id=$${pair%%:*}; file=$${pair#*:}; pol="$(HCL_POLICY_DIR)/$$file"; helper="$(HCL_POLICY_DIR)/hcl_helpers.rego"; \
+		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" --policy "$$helper" --policy "$$pol" 2>&1); \
 		rc=$$?; \
 		if [ $$rc -eq 0 ] || ! echo "$$out" | grep -Fq "[$$id]"; then \
 			echo "$$out"; \
 			echo "ERROR: test/cases/$$id/fail/main.tf did not trigger [$$id]!"; exit 1; \
 		fi; \
-		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/pass/main.tf" --policy "$$pol" 2>&1); \
+		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/pass/main.tf" --policy "$$helper" --policy "$$pol" 2>&1); \
 		if [ $$? -ne 0 ]; then \
 			echo "$$out"; \
 			echo "ERROR: test/cases/$$id/pass/main.tf should have passed!"; exit 1; \

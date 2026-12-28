@@ -176,3 +176,32 @@ test_hcl_v071_array_wrapped_blocks_and_blank_values if {
 	some w1 in warn_msgs
 	contains(w1, "[MGC.SEC.006][LOW]")
 }
+
+test_hcl_helpers_blocks_expressions_and_paths if {
+	count(hcl_blocks_of({"a": 1})) == 1
+	count(hcl_blocks_of([{"a": 1}, {"b": 2}, "ignore"])) == 2
+	count(hcl_blocks_of("invalid")) == 0
+
+	hcl_is_pure_expression("${var.api_key}")
+	not hcl_is_pure_expression("literal-value")
+	not hcl_is_pure_expression("${}")
+
+	hcl_contains_interpolation("Bearer ${var.token}")
+	not hcl_contains_interpolation("plain-text")
+
+	hcl_is_hardcoded_literal("Hardcoded123!")
+	not hcl_is_hardcoded_literal("${var.api_key}")
+	not hcl_is_hardcoded_literal("   ")
+
+	hcl_is_credential_key("db_password")
+	hcl_is_credential_key("key_pair_secret")
+	not hcl_is_credential_key("key_pair_id")
+	not hcl_is_credential_key("fetch_credentials")
+	not hcl_is_credential_key("ssh_key_name")
+
+	hcl_format_path(["db", "credentials", "password"]) == "db.credentials.password"
+	hcl_format_path(["items", 1, "token"]) == "items[1].token"
+	hcl_format_path([true]) == "[true]"
+
+	hcl_format_msg("MGC.SEC.007", "CRITICAL", "Hardcoded secret") == "[MGC.SEC.007][CRITICAL] Hardcoded secret"
+}
