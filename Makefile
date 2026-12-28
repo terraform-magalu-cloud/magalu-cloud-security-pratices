@@ -184,10 +184,10 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 		echo "ERROR: conftest is required for HCL2 static validation (run 'make tools-install')."; \
 		exit 1; \
 	fi
-	@echo "==> [1/2] Validating HCL compliant example (expecting 0 violations/warnings)..."
+	@echo "==> [1/3] Validating HCL compliant example (expecting 0 violations/warnings)..."
 	@$(CONFTEST) test --parser hcl2 --fail-on-warn --policy $(HCL_POLICY_DIR)/ examples/hcl-compliant/main.tf
 	@echo ""
-	@echo "==> [2/2] Validating HCL non-compliant example (expecting violations)..."
+	@echo "==> [2/3] Validating HCL non-compliant example (expecting violations)..."
 	@$(CONFTEST) parse --parser hcl2 examples/hcl-non-compliant/main.tf >/dev/null
 	@out=$$($(CONFTEST) test --parser hcl2 --policy $(HCL_POLICY_DIR)/ examples/hcl-non-compliant/main.tf 2>&1); \
 	rc=$$?; \
@@ -196,9 +196,24 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 		echo "ERROR: Expected violations in examples/hcl-non-compliant/main.tf, but got 0!"; exit 1; \
 	fi; \
 	for id in MGC.VAR.001 MGC.VAR.002 MGC.VAR.003 MGC.SEC.006 MGC.SEC.007; do \
-		echo "$$out" | grep -q "\[$$id\]" || { echo "ERROR: Expected policy $$id to trigger on examples/hcl-non-compliant/main.tf!"; exit 1; }; \
+		echo "$$out" | grep -Fq "[$$id]" || { echo "ERROR: Expected policy $$id to trigger on examples/hcl-non-compliant/main.tf!"; exit 1; }; \
 	done; \
 	echo "OK: HCL non-compliant example triggered all expected Layer 2 policies."
+	@echo ""
+	@echo "==> [3/3] Validating individual HCL2 test cases (10 scenarios)..."
+	@for pair in \
+		"MGC.SEC.006:mgc_sec_recommend_ephemeral_variable.rego" \
+		"MGC.SEC.007:mgc_sec_disallow_hardcoded_secrets_hcl.rego" \
+		"MGC.VAR.001:mgc_var_ensure_validation_block.rego" \
+		"MGC.VAR.002:mgc_var_ensure_explicit_type.rego" \
+		"MGC.VAR.003:mgc_var_ensure_description.rego"; do \
+		id=$${pair%%:*}; file=$${pair#*:}; pol="$(HCL_POLICY_DIR)/$$file"; \
+		if $(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" --policy "$$pol" >/dev/null 2>&1; then \
+			echo "ERROR: test/cases/$$id/fail/main.tf should have failed!"; exit 1; \
+		fi; \
+		$(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/pass/main.tf" --policy "$$pol" >/dev/null || { echo "ERROR: test/cases/$$id/pass/main.tf should have passed!"; exit 1; }; \
+	done
+	@echo "OK: All 10 individual HCL2 test scenarios passed."
 
 .PHONY: examples-clean
 examples-clean: ## Clean Terraform artifacts from examples/ directories

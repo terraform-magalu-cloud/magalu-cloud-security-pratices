@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.5.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.4.0...v0.5.0) (2026-12-27)
+## [0.5.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.4.0...v0.5.0) (2026-12-28)
 
 ### Features
 

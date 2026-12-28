@@ -56,7 +56,8 @@ You can use these policies to test your local Terraform plans in a few simple st
     # Layer 1: Validate Terraform Plan JSON (60 policies)
     conftest test --policy /path/to/magalu-cloud-security-pratices/policy/rego/mgc/ tfplan.json
 
-    # Layer 2: Static HCL2 analysis directly on .tf files (5 policies)
+    # Layer 2: Static HCL2 analysis directly on .tf files in the current directory (5 policies)
+    # Note: MGC.SEC.006 emits a warning; add --fail-on-warn to enforce it as blocking in CI
     conftest test --parser hcl2 --policy /path/to/magalu-cloud-security-pratices/policy/rego/hcl/ *.tf
     ```
 
