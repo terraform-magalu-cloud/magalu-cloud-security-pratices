@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* add security domain policies, fix code terraform to test and improve example variable handling ([c8a15e2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/c8a15e27a113249adab7b0d34658194dc1d7e497))
+* enhance telegram release notification script with markdown parser ([3ce7a7e](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/3ce7a7edcd80f4bc860ae08afdfa4840a5f5fb6f))
+* improv makefile ([70fdb9d](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/70fdb9df4833e07a955f98495f66cf0a95d75c0a))
+* new policies sensitive data - mgc.sec ([e4c9a8a](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/e4c9a8ae79c0d9341b0952bd29a33678b322f3aa))
+
+
+### Bug Fixes
+
+* improve security, robustness, and output handling in telegram workflow and makefile ([a76777c](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/a76777c842904fd75bd60cfa5533024dfe4fb95d))
+* opa/rego database test ([153afd1](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/153afd12f6369607112b8e3fb59baa82cb4be67a))
+* policy database opa/opa ([7edec3a](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/7edec3a603ae6a40b3d812acc03e8a9ac664c3fa))
+* policy network opa/opa ([1d68f45](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/1d68f45d53de1671f54a2f29dfebcaabf240e4be))
+* prevent duplicate telegram notifications and handle OPA evaluation errors in Makefile ([abe48b5](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/abe48b5d20de3ae455590858786aa720760be2c8))
+* security test rego ([f30348a](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/f30348abc071ec0c0d70dee0f9e9cc943d331d1e))
+* shell script test ([7aedef6](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/7aedef6cf5a3a5809c631912a09777fc7aaae432))
+
 ## [0.4.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 ### Features & New Security Domain (`MGC.SEC.*`)
