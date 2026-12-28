@@ -1,5 +1,6 @@
 SHELL := /bin/bash
 POLICY_DIR := policy/rego/mgc
+HCL_POLICY_DIR := policy/rego/hcl
 VENV_DIR := .venv
 MKDOCS := $(if $(wildcard $(VENV_DIR)/bin/mkdocs),$(VENV_DIR)/bin/mkdocs,mkdocs)
 LOCAL_BIN := $(HOME)/.local/bin
@@ -33,27 +34,34 @@ tools-install: ## Install OPA and Conftest into ~/.local/bin (no sudo required)
 opa-check: ## Check Rego syntax and compilation across all policies
 	@echo "Checking Rego policies syntax and compilation..."
 	@$(OPA) check $(POLICY_DIR)/
+	@$(OPA) check $(HCL_POLICY_DIR)/
 
 .PHONY: test-unit
 test-unit: ## Run fast offline OPA unit tests for all Rego policies
-	@echo "Running OPA unit tests..."
+	@echo "Running OPA unit tests (plan policies)..."
 	@$(OPA) test -v $(POLICY_DIR)/
+	@echo "Running OPA unit tests (HCL static policies)..."
+	@$(OPA) test -v $(HCL_POLICY_DIR)/
 
 .PHONY: test-domain
 test-domain: ## Run OPA unit tests for one domain (usage: make test-domain DOMAIN=storage)
 	@if [ -z "$(DOMAIN)" ]; then \
-		echo "Usage: make test-domain DOMAIN=<container_registry|database|kubernetes|loadbalancer|network|security|storage|vm>"; \
+		echo "Usage: make test-domain DOMAIN=<container_registry|database|kubernetes|loadbalancer|network|security|storage|vm|hcl>"; \
 		exit 1; \
 	fi
-	@$(OPA) test -v $(POLICY_DIR)/$(DOMAIN)/
+	@if [ "$(DOMAIN)" = "hcl" ]; then \
+		$(OPA) test -v $(HCL_POLICY_DIR)/; \
+	else \
+		$(OPA) test -v $(POLICY_DIR)/$(DOMAIN)/; \
+	fi
 
 .PHONY: fmt
 fmt: ## Format all Rego policy files with opa fmt
-	@$(OPA) fmt -w $(POLICY_DIR)/
+	@$(OPA) fmt -w $(POLICY_DIR)/ $(HCL_POLICY_DIR)/
 
 .PHONY: fmt-check
 fmt-check: ## Check Rego formatting without modifying files
-	@$(OPA) fmt --fail --diff $(POLICY_DIR)/
+	@$(OPA) fmt --fail --diff $(POLICY_DIR)/ $(HCL_POLICY_DIR)/
 
 .PHONY: validate-examples
 validate-examples: opa-check ## Generate real Terraform plans and validate both compliant and non-compliant examples
@@ -168,6 +176,22 @@ validate-modules-examples: opa-check ## Generate plans and validate both org-mod
 		echo "$$out"; \
 		[ "$$out" != "[]" ] || { echo "ERROR: Expected violations in modules-non-compliant example, but got 0!"; exit 1; }; \
 		echo "OK: modules-non-compliant example triggered policy violations as expected."; \
+	fi
+
+.PHONY: validate-hcl
+validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 parser (Layer 2)
+	@if [ ! -x "$(CONFTEST)" ]; then \
+		echo "ERROR: conftest is required for HCL2 static validation (run 'make tools-install')."; \
+		exit 1; \
+	fi
+	@echo "==> [1/2] Validating HCL compliant example (expecting 0 violations/warnings)..."
+	@$(CONFTEST) test --parser hcl2 --fail-on-warn --policy $(HCL_POLICY_DIR)/ examples/hcl-compliant/main.tf
+	@echo ""
+	@echo "==> [2/2] Validating HCL non-compliant example (expecting violations)..."
+	@if $(CONFTEST) test --parser hcl2 --policy $(HCL_POLICY_DIR)/ examples/hcl-non-compliant/main.tf; then \
+		echo "ERROR: Expected violations in examples/hcl-non-compliant/main.tf, but got 0!"; exit 1; \
+	else \
+		echo "OK: HCL non-compliant example triggered policy violations as expected."; \
 	fi
 
 .PHONY: examples-clean

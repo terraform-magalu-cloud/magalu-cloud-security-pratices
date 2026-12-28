@@ -4,7 +4,7 @@
 [![Policy Tests](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/test.yaml?branch=main&label=Policy%20Tests&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions/workflows/test.yaml)
 [![Pre-commit](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/pre-commit.yaml?branch=main&label=Pre-commit&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions/workflows/pre-commit.yaml)
 [![Docs Deploy](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/ci.yml?branch=main&label=Docs&style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
-[![Policies](https://img.shields.io/badge/Policies-60%20rules%20%7C%208%20domains-blue?style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
+[![Policies](https://img.shields.io/badge/Policies-65%20rules%20%7C%209%20domains-blue?style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
 [![License](https://img.shields.io/github/license/terraform-magalu-cloud/magalu-cloud-security-pratices?style=for-the-badge)](./LICENSE)
 
 Welcome to the **Magalu Cloud Security Hub** repository! This project provides a comprehensive, community-driven collection of security policies for **Magalu Cloud**, implemented as *Policy-as-Code*.
@@ -53,7 +53,11 @@ You can use these policies to test your local Terraform plans in a few simple st
 3.  **Run Conftest:**
     Execute `conftest` against your plan file, pointing the `--policy` flag to the `policy/rego/mgc` directory you cloned.
     ```bash
+    # Layer 1: Validate Terraform Plan JSON (60 policies)
     conftest test --policy /path/to/magalu-cloud-security-pratices/policy/rego/mgc/ tfplan.json
+
+    # Layer 2: Static HCL2 analysis directly on .tf files (5 policies)
+    conftest test --parser hcl2 --policy /path/to/magalu-cloud-security-pratices/policy/rego/hcl/ *.tf
     ```
 
     A non-zero exit code indicates that one or more security policies have been violated.
@@ -104,18 +108,19 @@ jobs:
 
 ## Policy Coverage
 
-**60 Rego policies** (`import rego.v1`, evaluating `input.resource_changes` and `input.configuration`) across **8 Magalu Cloud domains**, fully compatible with root resources and child modules from [`terraform-magalu-cloud`](https://github.com/terraform-magalu-cloud):
+**65 Rego policies** (`import rego.v1`) across **9 domains** — **60 Layer-1 policies** (`policy/rego/mgc/`, evaluating `tfplan.json`) and **5 Layer-2 static HCL policies** (`policy/rego/hcl/`, evaluating `.tf` files directly with `--parser hcl2`), fully compatible with root resources and child modules from [`terraform-magalu-cloud`](https://github.com/terraform-magalu-cloud):
 
-| Domain | Policy IDs | Rules |
-| --- | --- | ---: |
-| Container Registry | `MGC.CR.001` – `MGC.CR.005` | 5 |
-| Database (DBaaS) | `MGC.DB.001` – `MGC.DB.008` | 8 |
-| Kubernetes | `MGC.K8S.001` – `MGC.K8S.005` | 5 |
-| Load Balancer | `MGC.LB.001` – `MGC.LB.004` | 4 |
-| Network | `MGC.NET.001` – `MGC.NET.018` | 18 |
-| Security (Sensitive Data) | `MGC.SEC.001` – `MGC.SEC.005` | 5 |
-| Storage (Object & Block) | `MGC.STORAGE.001` – `MGC.STORAGE.010` | 10 |
-| Virtual Machine | `MGC.VM.001` – `MGC.VM.005` | 5 |
+| Domain | Policy IDs | Layer | Rules |
+| --- | --- | --- | ---: |
+| Container Registry | `MGC.CR.001` – `MGC.CR.005` | Plan JSON | 5 |
+| Database (DBaaS) | `MGC.DB.001` – `MGC.DB.008` | Plan JSON | 8 |
+| HCL Static Analysis | `MGC.VAR.001` – `MGC.VAR.003`, `MGC.SEC.006` – `MGC.SEC.007` | HCL2 (`*.tf`) | 5 |
+| Kubernetes | `MGC.K8S.001` – `MGC.K8S.005` | Plan JSON | 5 |
+| Load Balancer | `MGC.LB.001` – `MGC.LB.004` | Plan JSON | 4 |
+| Network | `MGC.NET.001` – `MGC.NET.018` | Plan JSON | 18 |
+| Security (Sensitive Data) | `MGC.SEC.001` – `MGC.SEC.005` | Plan JSON | 5 |
+| Storage (Object & Block) | `MGC.STORAGE.001` – `MGC.STORAGE.010` | Plan JSON | 10 |
+| Virtual Machine | `MGC.VM.001` – `MGC.VM.005` | Plan JSON | 5 |
 
 ## Local Validation with Makefile
 

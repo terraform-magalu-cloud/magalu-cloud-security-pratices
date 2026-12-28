@@ -61,6 +61,7 @@ nav:
     - Policies:
         - Container Registry: policies/container_registry.md
         - Database: policies/database.md
+        - HCL Static Analysis: policies/hcl.md
         - Kubernetes: policies/kubernetes.md
         - Load Balancer: policies/loadbalancer.md
         - Network: policies/network.md

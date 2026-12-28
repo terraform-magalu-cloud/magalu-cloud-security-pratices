@@ -3,7 +3,7 @@ import os
 import re
 from collections import defaultdict
 
-POLICY_ROOT = "policy/rego/mgc"
+POLICY_ROOTS = ["policy/rego/mgc", "policy/rego/hcl"]
 DOCS_OUTPUT_DIR = "docs/policies"
 
 SPECIAL_NOTICES = {
@@ -21,6 +21,7 @@ SPECIAL_NOTICES = {
 
 CATEGORY_CONFIG = {
     "Container Registry": ("container_registry", "Container Registry"),
+    "HCL Static Analysis": ("hcl", "HCL Static Analysis"),
     "Virtual Machine": ("virtual_machine", "Virtual Machine"),
     "Load Balancer": ("loadbalancer", "Load Balancer"),
 }
@@ -83,13 +84,16 @@ def main():
         os.makedirs(DOCS_OUTPUT_DIR)
 
     all_policies = []
-    for root, _, files in os.walk(POLICY_ROOT):
-        for file in files:
-            if file.endswith(".rego") and not file.endswith("_test.rego"):
-                file_path = os.path.join(root, file)
-                metadata = parse_rego_metadata(file_path)
-                if metadata:
-                    all_policies.append(metadata)
+    for policy_root in POLICY_ROOTS:
+        if not os.path.exists(policy_root):
+            continue
+        for root, _, files in os.walk(policy_root):
+            for file in files:
+                if file.endswith(".rego") and not file.endswith("_test.rego"):
+                    file_path = os.path.join(root, file)
+                    metadata = parse_rego_metadata(file_path)
+                    if metadata:
+                        all_policies.append(metadata)
 
     policies_by_category = defaultdict(list)
     for policy in sorted(all_policies, key=lambda p: p.get("id", "")):
