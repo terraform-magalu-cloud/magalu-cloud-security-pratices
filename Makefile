@@ -4,29 +4,37 @@ HCL_POLICY_DIR := policy/rego/hcl
 VENV_DIR := .venv
 MKDOCS := $(if $(wildcard $(VENV_DIR)/bin/mkdocs),$(VENV_DIR)/bin/mkdocs,mkdocs)
 LOCAL_BIN := $(HOME)/.local/bin
-OPA := $(shell command -v opa 2>/dev/null || echo $(LOCAL_BIN)/opa)
-CONFTEST := $(shell command -v conftest 2>/dev/null || echo $(LOCAL_BIN)/conftest)
+export PATH := $(LOCAL_BIN):$(PATH)
+OPA := $(shell PATH="$(LOCAL_BIN):$$PATH" command -v opa 2>/dev/null || echo $(LOCAL_BIN)/opa)
+CONFTEST := $(shell PATH="$(LOCAL_BIN):$$PATH" command -v conftest 2>/dev/null || echo $(LOCAL_BIN)/conftest)
+OPA_VERSION := 1.23.2
+OPA_SHA256 := 287fd4055e516c612d6beaf04d29413cdea2c3bcbac57d8e0b385f83ec025c5b
 CONFTEST_VERSION := 0.71.1
+CONFTEST_BIN_SHA256 := 3a86abbf1564b4d15c228792d469dafac70abd5c7c7fb7c36fdba299832b1ef1
 
 .PHONY: help
 help: ## Show available make targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 
 .PHONY: tools-install
-tools-install: ## Install OPA and Conftest into ~/.local/bin (no sudo required)
+tools-install: ## Install OPA and Conftest into ~/.local/bin with SHA-256 verification (no sudo required)
 	@mkdir -p $(LOCAL_BIN)
-	@if [ ! -x "$(OPA)" ]; then \
-		echo "Installing OPA into $(LOCAL_BIN)/opa..."; \
-		curl -fsSL -o $(LOCAL_BIN)/opa https://openpolicyagent.org/downloads/v1.23.2/opa_linux_amd64_static; \
-		chmod +x $(LOCAL_BIN)/opa; \
+	@if [ ! -x "$(OPA)" ] || ! "$(OPA)" version 2>/dev/null | grep -Eq "Version:[[:space:]]*v?$(OPA_VERSION)([[:space:]]|$$)"; then \
+		echo "Installing OPA v$(OPA_VERSION) into $(LOCAL_BIN)/opa..."; \
+		tmpdir=$$(mktemp -d); trap 'rm -rf "$$tmpdir"' EXIT; \
+		curl -fsSL -o "$$tmpdir/opa" "https://openpolicyagent.org/downloads/v$(OPA_VERSION)/opa_linux_amd64_static" && \
+		echo "$(OPA_SHA256)  $$tmpdir/opa" | sha256sum -c - && \
+		install -m 0755 "$$tmpdir/opa" "$(LOCAL_BIN)/opa"; \
 	else \
-		echo "OPA already installed at $(OPA)"; \
+		echo "OPA v$(OPA_VERSION) already installed at $(OPA)"; \
 	fi
 	@if [ ! -x "$(CONFTEST)" ] || ! "$(CONFTEST)" --version 2>/dev/null | grep -Eq "Conftest:[[:space:]]*v?$(CONFTEST_VERSION)([[:space:]]|$$)"; then \
 		echo "Installing Conftest v$(CONFTEST_VERSION) into $(LOCAL_BIN)/conftest..."; \
+		tmpdir=$$(mktemp -d); trap 'rm -rf "$$tmpdir"' EXIT; \
 		set -o pipefail && \
-		curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C $(LOCAL_BIN) conftest && \
-		chmod +x $(LOCAL_BIN)/conftest; \
+		curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C "$$tmpdir" conftest && \
+		echo "$(CONFTEST_BIN_SHA256)  $$tmpdir/conftest" | sha256sum -c - && \
+		install -m 0755 "$$tmpdir/conftest" "$(LOCAL_BIN)/conftest"; \
 	else \
 		echo "Conftest v$(CONFTEST_VERSION) already installed at $(CONFTEST)"; \
 	fi
@@ -192,7 +200,7 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 	@echo ""
 	@echo "==> [2/3] Validating HCL non-compliant example (expecting violations)..."
 	@$(CONFTEST) parse --parser hcl2 examples/hcl-non-compliant/main.tf >/dev/null
-	@out=$$($(CONFTEST) test --parser hcl2 --policy $(HCL_POLICY_DIR)/ examples/hcl-non-compliant/main.tf 2>&1); \
+	@out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn --policy $(HCL_POLICY_DIR)/ examples/hcl-non-compliant/main.tf 2>&1); \
 	rc=$$?; \
 	echo "$$out"; \
 	if [ $$rc -eq 0 ]; then \
@@ -239,7 +247,7 @@ pre-commit: ## Run pre-commit hooks on all files
 	@pre-commit run --all-files
 
 .PHONY: test
-test: ## Run all conftest policy tests against the Terraform test cases
+test: test-unit validate-modules-examples validate-rego ## Run all conftest policy tests against the Terraform test cases
 	@echo "Executing all policy test cases..."
 	@cd test && ./run_tests.sh
 
