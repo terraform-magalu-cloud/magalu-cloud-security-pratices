@@ -1,0 +1,312 @@
+name: Watch MagaluCloud Terraform Provider Releases
+
+on:
+  schedule:
+    # Runs once a week on Fridays at 12:00 UTC (09:00 BRT)
+    - cron: '0 12 * * 5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Check latest version without creating an issue'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch-mgc-provider
+  cancel-in-progress: false
+
+jobs:
+  check-provider-release:
+    name: Check MagaluCloud/mgc Stable Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check for new stable provider release
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          UPSTREAM_REPO = "MagaluCloud/terraform-provider-mgc"
+          REGISTRY_VERSIONS_URL = "https://registry.terraform.io/v1/providers/MagaluCloud/mgc/versions"
+          VERSIONS_TF_PATH = "examples/compliant/versions.tf"
+          SEMVER_STABLE_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+
+          token = os.environ.get("GITHUB_TOKEN", "")
+          repo = os.environ.get("REPO", "")
+          api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+          output_path = os.environ.get("GITHUB_OUTPUT", "")
+
+          def write_outputs(data: dict) -> None:
+              if not output_path:
+                  return
+              with open(output_path, "a", encoding="utf-8") as fh:
+                  for k, v in data.items():
+                      clean = re.sub(r"[\r\n]+", " ", str(v)).strip()
+                      fh.write(f"{k}={clean}\n")
+
+          def http_get_json(url: str, use_gh_auth: bool = False):
+              headers = {"User-Agent": "magalu-cloud-security-pratices-provider-watcher"}
+              if use_gh_auth:
+                  headers["Accept"] = "application/vnd.github+json"
+                  if token:
+                      headers["Authorization"] = f"Bearer {token}"
+              req = urllib.request.Request(url, headers=headers, method="GET")
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          def parse_semver(ver: str) -> tuple[int, int, int] | None:
+              m = SEMVER_STABLE_RE.match(ver.strip())
+              if not m:
+                  return None
+              return int(m.group(1)), int(m.group(2)), int(m.group(3))
+
+          def read_current_version(path: str) -> str:
+              with open(path, "r", encoding="utf-8") as fh:
+                  content = fh.read()
+              m = re.search(r'source\s*=\s*"MagaluCloud/mgc"[\s\S]*?version\s*=\s*"[^"]*?(\d+\.\d+\.\d+)"', content, re.IGNORECASE)
+              if not m:
+                  raise RuntimeError(f"Could not extract current MagaluCloud/mgc version from {path}")
+              return m.group(1)
+
+          current_version = read_current_version(VERSIONS_TF_PATH)
+          current_tuple = parse_semver(current_version)
+          print(f"Current baseline provider version in {VERSIONS_TF_PATH}: v{current_version}")
+
+          try:
+              release = http_get_json(f"{api_base}/repos/{UPSTREAM_REPO}/releases/latest", use_gh_auth=True)
+          except urllib.error.HTTPError as exc:
+              print(f"ERROR: Failed to fetch latest release from {UPSTREAM_REPO} (HTTP {exc.code}).", file=sys.stderr)
+              sys.exit(1)
+
+          if release.get("draft") or release.get("prerelease"):
+              print("Latest upstream release is draft or prerelease; skipping.")
+              write_outputs({"should_open_issue": "false"})
+              sys.exit(0)
+
+          raw_tag = (release.get("tag_name") or "").strip()
+          latest_tuple = parse_semver(raw_tag)
+          if not latest_tuple:
+              print(f"Skipping non-stable tag format: {raw_tag!r}")
+              write_outputs({"should_open_issue": "false"})
+              sys.exit(0)
+
+          latest_version = f"{latest_tuple[0]}.{latest_tuple[1]}.{latest_tuple[2]}"
+          release_url = release.get("html_url") or f"https://github.com/{UPSTREAM_REPO}/releases/tag/v{latest_version}"
+          published_at = release.get("published_at") or ""
+          print(f"Latest stable upstream release: v{latest_version} ({release_url})")
+
+          if latest_tuple <= current_tuple:
+              print(f"Repository baseline (v{current_version}) is already up to date with v{latest_version}.")
+              write_outputs({"should_open_issue": "false"})
+              sys.exit(0)
+
+          # Cross-check Terraform Registry availability so validation & terraform init can resolve it
+          try:
+              reg_data = http_get_json(REGISTRY_VERSIONS_URL, use_gh_auth=False)
+              reg_versions = {v.get("version") for v in reg_data.get("versions", []) if isinstance(v, dict)}
+          except Exception as exc:
+              print(f"WARNING: Could not query Terraform Registry ({exc}); skipping until Registry is reachable.")
+              write_outputs({"should_open_issue": "false"})
+              sys.exit(0)
+
+          if latest_version not in reg_versions:
+              print(f"Version {latest_version} is not yet published in Terraform Registry; will retry on next schedule.")
+              write_outputs({"should_open_issue": "false"})
+              sys.exit(0)
+
+          # Idempotency check: inspect open and closed issues for this provider version
+          expected_marker = f"MagaluCloud/mgc v{latest_version}"
+          query = urllib.parse.urlencode({"state": "all", "labels": "provider-update", "per_page": 100})
+          try:
+              existing_issues = http_get_json(f"{api_base}/repos/{repo}/issues?{query}", use_gh_auth=True)
+          except urllib.error.HTTPError as exc:
+              print(f"ERROR: Could not list existing issues (HTTP {exc.code}).", file=sys.stderr)
+              sys.exit(1)
+
+          for issue in existing_issues:
+              title = issue.get("title") or ""
+              if expected_marker in title:
+                  print(f"Issue #{issue.get('number')} already exists for {expected_marker} (state={issue.get('state')}). Skipping.")
+                  write_outputs({"should_open_issue": "false"})
+                  sys.exit(0)
+
+          print(f"New stable release v{latest_version} detected and available in Terraform Registry!")
+          write_outputs({
+              "should_open_issue": "true",
+              "current_version": current_version,
+              "latest_version": latest_version,
+              "release_url": release_url,
+              "published_at": published_at,
+          })
+          PY
+
+      - name: Setup Terraform for automated compatibility pre-check
+        if: steps.check.outputs.should_open_issue == 'true'
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: '1.11.1'
+
+      - name: Install OPA and Conftest
+        if: steps.check.outputs.should_open_issue == 'true'
+        run: make tools-install
+
+      - name: Run compatibility pre-check against new provider version
+        id: precheck
+        if: steps.check.outputs.should_open_issue == 'true'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          status="PASS"
+          summary_file="$(mktemp)"
+          trap 'rm -f "$summary_file"' EXIT
+
+          if make validate-examples >"$summary_file" 2>&1; then
+            echo "examples_status=PASS" >> "$GITHUB_OUTPUT"
+          else
+            status="FAIL"
+            echo "examples_status=FAIL" >> "$GITHUB_OUTPUT"
+          fi
+
+          if make validate-modules-examples >>"$summary_file" 2>&1; then
+            echo "modules_status=PASS" >> "$GITHUB_OUTPUT"
+          else
+            status="FAIL"
+            echo "modules_status=FAIL" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "overall_status=${status}" >> "$GITHUB_OUTPUT"
+          if [ "$status" = "FAIL" ]; then
+            echo "Pre-check detected compatibility issues; tailing diagnostic output:"
+            tail -n 30 "$summary_file"
+            exit 1
+          fi
+
+      - name: Create validation issue for new provider release
+        if: steps.check.outputs.should_open_issue == 'true' && inputs.dry_run != true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          CURRENT_VERSION: ${{ steps.check.outputs.current_version }}
+          LATEST_VERSION: ${{ steps.check.outputs.latest_version }}
+          RELEASE_URL: ${{ steps.check.outputs.release_url }}
+          PUBLISHED_AT: ${{ steps.check.outputs.published_at }}
+          EXAMPLES_STATUS: ${{ steps.precheck.outputs.examples_status }}
+          MODULES_STATUS: ${{ steps.precheck.outputs.modules_status }}
+          OVERALL_STATUS: ${{ steps.precheck.outputs.overall_status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          token = os.environ["GITHUB_TOKEN"]
+          repo = os.environ["REPO"]
+          api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+          current_ver = os.environ["CURRENT_VERSION"]
+          latest_ver = os.environ["LATEST_VERSION"]
+          release_url = os.environ["RELEASE_URL"]
+          published_at = os.environ.get("PUBLISHED_AT", "")
+          examples_status = os.environ.get("EXAMPLES_STATUS") or "UNKNOWN"
+          modules_status = os.environ.get("MODULES_STATUS") or "UNKNOWN"
+          overall_status = os.environ.get("OVERALL_STATUS") or "UNKNOWN"
+          run_url = os.environ.get("RUN_URL", "")
+
+          headers = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "Content-Type": "application/json",
+              "User-Agent": "magalu-cloud-security-pratices-provider-watcher",
+          }
+
+          def api_post(path: str, payload: dict):
+              data = json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(f"{api_base}{path}", data=data, headers=headers, method="POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return resp.status, json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
+                  return exc.code, body
+
+          # Ensure required labels exist (ignore 422 if already present)
+          for label_name, color, desc in [
+              ("provider-update", "1D76DB", "New stable release of MagaluCloud/terraform-provider-mgc"),
+              ("validation", "FBCA04", "Requires policy and Terraform schema compatibility validation"),
+          ]:
+              code, _ = api_post(f"/repos/{repo}/labels", {
+                  "name": label_name,
+                  "color": color,
+                  "description": desc,
+              })
+              if code not in (200, 201, 422):
+                  print(f"Note: could not create label '{label_name}' (HTTP {code}).")
+
+          registry_url = f"https://registry.terraform.io/providers/MagaluCloud/mgc/{latest_ver}/docs"
+          status_badge = "✅ PASS" if overall_status == "PASS" else "❌ FAIL (review workflow logs)"
+
+          title = f"[Provider Update] Validate compatibility with MagaluCloud/mgc v{latest_ver}"
+          body = f"""## New Stable Provider Release Detected
+
+          A new stable version of **`MagaluCloud/terraform-provider-mgc`** has been published and is available in the Terraform Registry.
+
+          | Field | Value |
+          | --- | --- |
+          | **Current Repository Baseline** | `v{current_ver}` |
+          | **New Stable Release** | `v{latest_ver}` |
+          | **Published At** | `{published_at or "N/A"}` |
+          | **GitHub Release** | {release_url} |
+          | **Terraform Registry Docs** | {registry_url} |
+
+          ### Automated Compatibility Pre-Check
+
+          | Check | Status |
+          | --- | --- |
+          | `make validate-examples` | `{examples_status}` |
+          | `make validate-modules-examples` | `{modules_status}` |
+          | **Overall Result** | {status_badge} |
+
+          Workflow run logs: {run_url}
+
+          ### Validation Checklist
+
+          - [ ] Review release notes and breaking changes in {release_url}
+          - [ ] Run `make validate-examples`, `make validate-modules-examples`, and `make test` with `MagaluCloud/mgc v{latest_ver}`
+          - [ ] Check for new resources, deprecated attributes, `write-only` or `Optional+Computed` schema changes
+          - [ ] Evaluate whether new Rego policies or updates to existing policies (`policy/rego/mgc/` and `policy/rego/hcl/`) are needed
+          - [ ] Update baseline version constraints in `examples/*/versions.tf` and documentation (`README.md`, `CHANGELOG.md`) if applicable
+          """
+          body = "\n".join(line[10:] if line.startswith(" " * 10) else line for line in body.splitlines())
+
+          code, resp = api_post(f"/repos/{repo}/issues", {
+              "title": title,
+              "body": body,
+              "labels": ["provider-update", "validation"],
+          })
+          if code not in (200, 201):
+              print(f"ERROR: Failed to create issue (HTTP {code}): {resp}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Created issue #{resp.get('number')}: {resp.get('html_url')}")
+          PY
