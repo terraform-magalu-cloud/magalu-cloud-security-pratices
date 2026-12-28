@@ -375,3 +375,59 @@ test_net_015_016_after_unknown_and_config_fallback if {
 	}
 	count(pass_msgs) == 0
 }
+
+test_net_001_002_006_fail_uppercase_direction_and_protocol if {
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_network_security_groups_rules.upper_ssh",
+			"type": "mgc_network_security_groups_rules",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"direction": "INGRESS",
+					"protocol": "TCP",
+					"remote_ip_prefix": "0.0.0.0/0",
+					"port_range_min": 22,
+					"port_range_max": 22,
+					"description": "Uppercase SSH",
+				},
+			},
+		},
+		{
+			"address": "mgc_network_security_groups_rules.upper_rdp",
+			"type": "mgc_network_security_groups_rules",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"direction": "Ingress",
+					"protocol": "Tcp",
+					"remote_ip_prefix": "0.0.0.0/0",
+					"port_range_min": 3389,
+					"port_range_max": 3389,
+					"description": "Mixed-case RDP",
+				},
+			},
+		},
+		{
+			"address": "mgc_network_security_groups_rules.upper_db",
+			"type": "mgc_network_security_groups_rules",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"direction": "INGRESS",
+					"protocol": "TCP",
+					"remote_ip_prefix": "0.0.0.0/0",
+					"port_range_min": 5432,
+					"port_range_max": 5432,
+					"description": "Uppercase Postgres",
+				},
+			},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "[MGC.NET.001][CRITICAL]")
+	some m2 in msgs
+	contains(m2, "[MGC.NET.002][CRITICAL]")
+	some m6 in msgs
+	contains(m6, "[MGC.NET.006][HIGH]")
+}
