@@ -2,78 +2,126 @@ package main
 
 import rego.v1
 
+# MGC.SEC.007 — Static HCL2 secret detection for Terraform 'locals' and 'provider "mgc"'.
+# Limitation: static regex/key-based analysis cannot guarantee universal secret detection;
+# run dedicated secret scanners (e.g., Gitleaks, TruffleHog) alongside this policy in CI/CD.
+
 __rego_metadata__ contains {
 	"id": "MGC.SEC.007",
 	"title": "Disallow hardcoded secrets in locals and provider blocks",
-	"description": "Detects hardcoded literal credentials, API keys, tokens, or private keys inside Terraform 'locals' and 'provider mgc' blocks.",
+	"description": "Recursively detects hardcoded literal credentials, API keys, tokens, credential URIs, or private keys inside Terraform 'locals' (including nested objects and arrays) and sensitive 'provider mgc' attributes ('api_key', 'key_pair_secret', 'object_storage.key_pair.key_secret'). Intended as a fast HCL guardrail complementary to dedicated secret scanners (e.g., Gitleaks, TruffleHog).",
 	"severity": "CRITICAL",
 	"category": "HCL Static Analysis",
 }
 
-sec007_sensitive_key(name) if {
-	n := lower(name)
-	regex.match(`(password|passwd|secret|token|api_key|private_key|access_key|client_secret|key_pair_secret|credential)`, n)
-	not regex.match(`^(enable|disable|create|fetch|use|allow|skip|include|exclude|has|is|should|auto|manage|rotate|generate)_`, n)
-	not regex.match(`_(name|id|ids|arn|path|ttl|length|enabled|count|rotation_days|version)$`, n)
+# Effective secret material patterns (excludes non-secret credential identifiers such as AWS AKIA*).
+sec007_secret_value_regex := `(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9\-_]{20,}|AIza[0-9A-Za-z\-_]{30,}|xox[baprs]-[0-9A-Za-z\-]{10,}|(sk|rk)_live_[0-9A-Za-z]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|(postgres|postgresql|mysql|mariadb|mongodb(\+srv)?|redis|rediss|amqp|amqps)://[^/\s:@$]*:[^/\s@$]{4,}@)`
+
+# Credential identifiers (not secret material on their own, reported as advisory WARN).
+sec007_credential_identifier_regex := `\bAKIA[0-9A-Z]{16}\b`
+
+sec007_strip_interpolations(val) := regex.replace(val, `\$\{[^}]+\}`, "")
+
+sec007_has_secret_pattern(val) if {
+	regex.match(sec007_secret_value_regex, sec007_strip_interpolations(val))
 }
 
-sec007_secret_value_regex := `(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z\-_]{30,}|AKIA[0-9A-Z]{16})`
-
-sec007_is_hardcoded_literal(val) if {
-	is_string(val)
-	trimmed := trim_space(val)
-	trimmed != ""
-	not startswith(trimmed, "${")
+sec007_leaf_key(path) := key if {
+	count(path) > 0
+	key := path[count(path) - 1]
+	is_string(key)
 }
 
-sec007_local_blocks contains blk if {
-	is_object(input.locals)
-	blk := input.locals
+sec007_flagged_by_key(path, val) if {
+	key := sec007_leaf_key(path)
+	hcl_is_credential_key(key)
+	hcl_is_hardcoded_literal(val)
+	not hcl_contains_interpolation(val)
 }
 
-sec007_local_blocks contains blk if {
-	is_array(input.locals)
-	blk := input.locals[_]
-	is_object(blk)
-}
+sec007_provider_label(blk) := sprintf("mgc.%s", [blk.alias]) if {
+	is_string(blk.alias)
+	trim_space(blk.alias) != ""
+} else := "mgc"
 
-sec007_mgc_provider_blocks contains blk if {
-	p := object.get(input.provider, "mgc", null)
-	is_object(p)
-	blk := p
-}
-
-sec007_mgc_provider_blocks contains blk if {
-	p := object.get(input.provider, "mgc", null)
-	is_array(p)
-	blk := p[_]
-	is_object(blk)
-}
-
+# 1. Hardcoded literal assigned to a sensitive key anywhere inside locals (recursive).
 deny contains msg if {
-	blk := sec007_local_blocks[_]
-	some k, v in blk
-	sec007_sensitive_key(k)
-	sec007_is_hardcoded_literal(v)
+	blk := hcl_blocks_of(object.get(input, "locals", null))[_]
+	walk(blk, [path, val])
+	sec007_flagged_by_key(path, val)
 
-	msg := sprintf("[MGC.SEC.007][CRITICAL] Local value '%s' appears to contain a hardcoded secret literal. Pass secrets via sensitive/ephemeral variables or a secret manager.", [k])
+	attr_path := hcl_format_path(path)
+	msg := hcl_format_msg(
+		"MGC.SEC.007",
+		"CRITICAL",
+		sprintf("Local value '%s' appears to contain a hardcoded secret literal. Pass secrets via sensitive/ephemeral variables or a secret manager.", [attr_path]),
+	)
 }
 
+# 2. High-confidence secret material pattern anywhere inside locals (generic keys, nested arrays, or mixed interpolations).
 deny contains msg if {
-	blk := sec007_local_blocks[_]
-	some k, v in blk
-	not sec007_sensitive_key(k)
-	sec007_is_hardcoded_literal(v)
-	regex.match(sec007_secret_value_regex, v)
+	blk := hcl_blocks_of(object.get(input, "locals", null))[_]
+	walk(blk, [path, val])
+	count(path) > 0
+	hcl_is_hardcoded_literal(val)
+	not sec007_flagged_by_key(path, val)
+	sec007_has_secret_pattern(val)
 
-	msg := sprintf("[MGC.SEC.007][CRITICAL] Local value '%s' contains a hardcoded token or private key material.", [k])
+	attr_path := hcl_format_path(path)
+	msg := hcl_format_msg(
+		"MGC.SEC.007",
+		"CRITICAL",
+		sprintf("Local value '%s' contains hardcoded secret material (token, private key, or credential URI). Never commit secrets in HCL.", [attr_path]),
+	)
 }
 
+# 3. Advisory warning for hardcoded credential identifiers (e.g., AWS Access Key ID) separated from secret material.
+warn contains msg if {
+	blk := hcl_blocks_of(object.get(input, "locals", null))[_]
+	walk(blk, [path, val])
+	count(path) > 0
+	hcl_is_hardcoded_literal(val)
+	not sec007_flagged_by_key(path, val)
+	not sec007_has_secret_pattern(val)
+	regex.match(sec007_credential_identifier_regex, sec007_strip_interpolations(val))
+
+	attr_path := hcl_format_path(path)
+	msg := hcl_format_msg(
+		"MGC.SEC.007",
+		"LOW",
+		sprintf("Local value '%s' contains a hardcoded credential identifier (e.g., AWS Access Key ID). Prefer variables or runtime identity federation instead of static identifiers.", [attr_path]),
+	)
+}
+
+# 4. Sensitive top-level attributes in provider "mgc" (excludes non-secret 'key_pair_id').
 deny contains msg if {
-	blk := sec007_mgc_provider_blocks[_]
+	mgc_raw := object.get(object.get(input, "provider", {}), "mgc", null)
+	blk := hcl_blocks_of(mgc_raw)[_]
 	some attr in {"api_key", "key_pair_secret"}
-	v := object.get(blk, attr, null)
-	sec007_is_hardcoded_literal(v)
+	val := object.get(blk, attr, null)
+	hcl_is_hardcoded_literal(val)
+	not hcl_contains_interpolation(val)
 
-	msg := sprintf("[MGC.SEC.007][CRITICAL] Provider 'mgc' attribute '%s' is set to a hardcoded literal. Use variables or environment variables instead.", [attr])
+	msg := hcl_format_msg(
+		"MGC.SEC.007",
+		"CRITICAL",
+		sprintf("Provider '%s' attribute '%s' is set to a hardcoded literal. Use variables or environment variables instead.", [sec007_provider_label(blk), attr]),
+	)
+}
+
+# 5. Sensitive nested attribute 'object_storage.key_pair.key_secret' in provider "mgc" (excludes 'key_id').
+deny contains msg if {
+	mgc_raw := object.get(object.get(input, "provider", {}), "mgc", null)
+	blk := hcl_blocks_of(mgc_raw)[_]
+	os_blk := hcl_blocks_of(object.get(blk, "object_storage", null))[_]
+	kp_blk := hcl_blocks_of(object.get(os_blk, "key_pair", null))[_]
+	val := object.get(kp_blk, "key_secret", null)
+	hcl_is_hardcoded_literal(val)
+	not hcl_contains_interpolation(val)
+
+	msg := hcl_format_msg(
+		"MGC.SEC.007",
+		"CRITICAL",
+		sprintf("Provider '%s' attribute 'object_storage.key_pair.key_secret' is set to a hardcoded literal. Use variables or environment variables instead.", [sec007_provider_label(blk)]),
+	)
 }
