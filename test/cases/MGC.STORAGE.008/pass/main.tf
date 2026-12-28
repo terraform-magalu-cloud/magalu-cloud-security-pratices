@@ -2,30 +2,40 @@ terraform {
   required_providers {
     mgc = {
       source  = "MagaluCloud/mgc"
-      version = ">= 0.39.0" # Use a versão relevante
+      version = ">= 0.56.0"
     }
   }
 }
 
 provider "mgc" {
-api_key = var.api_key
-region = var.region
+  api_key         = var.api_key
+  region          = var.region
+  key_pair_id     = var.key_pair_id
+  key_pair_secret = var.key_pair_secret
 }
 
 variable "api_key" {
-    description = "API Key para autenticação no Magalu Cloud"
-    type = string
-    default = ""
+  type    = string
+  default = ""
 }
 
 variable "region" {
-    description = "Região do Magalu Cloud"
-    type = string
-    default = ""
+  type    = string
+  default = "br-ne1"
+}
+
+variable "key_pair_id" {
+  type    = string
+  default = ""
+}
+
+variable "key_pair_secret" {
+  type    = string
+  default = ""
 }
 
 resource "mgc_object_storage_buckets" "bucket_pass" {
-  bucket              = "b-pass"
-  enable_versioning = true # PASS
-  bucket_is_prefix = true
+  bucket     = "bucket-pass-versioning"
+  versioning = true
+  lock       = true
 }

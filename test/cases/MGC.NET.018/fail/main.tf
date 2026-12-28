@@ -23,6 +23,7 @@ variable "region" {
 }
 
 resource "mgc_network_subnetpools" "fail" {
-  name = "pool-fail"
-  cidr = "10.10.0.0/16"
+  name        = "pool-fail"
+  description = ""
+  cidr        = "10.10.0.0/16"
 }

@@ -25,11 +25,11 @@ variable "region" {
 }
 
 resource "mgc_lbaas_network" "lb_fail" {
-  name       = "lb-fail"
-  type       = "proxy"
-  visibility = "external"
-  vpc_id     = "vpc-123"
-  listeners  = []
-  backends   = []
-  # public_ip_id is missing # FAIL
+  name         = "lb-fail"
+  type         = "proxy"
+  visibility   = "external"
+  vpc_id       = "vpc-123"
+  public_ip_id = " " # FAIL (whitespace-only passes provider empty check, caught by Rego)
+  listeners    = []
+  backends     = []
 }

@@ -14,7 +14,7 @@ provider "mgc" {
 
 variable "api_key" {
   type    = string
-  default = "00000000-0000-0000-0000-000000000000"
+  default = "00000000-0000-4000-8000-000000000000"
 }
 
 variable "region" {
@@ -22,6 +22,4 @@ variable "region" {
   default = "br-ne1"
 }
 
-resource "mgc_container_registry_user" "fail" {
-  username = "static-ci-user"
-}
+resource "mgc_container_registry_user" "fail" {}

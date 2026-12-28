@@ -32,5 +32,5 @@ resource "mgc_dbaas_clusters" "db_fail" {
   volume_size    = 10
   # parameter_group is missing # FAIL
   user = "xpto"
-  password = "xpto123"
+  password = "StrongPassword123!"
 }
