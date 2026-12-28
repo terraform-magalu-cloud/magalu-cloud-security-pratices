@@ -58,14 +58,14 @@ jobs:
       - name: Install OPA and Conftest
         run: make tools-install
 
+      - name: Validate static HCL2 examples (Layer 2)
+        run: make validate-hcl
+
       - name: Validate direct provider examples
         run: make validate-examples
 
       - name: Validate terraform-magalu-cloud org module examples
         run: make validate-modules-examples
-
-      - name: Validate static HCL2 examples (Layer 2)
-        run: make validate-hcl
 
   docs-validate:
     name: Validate Docs Generation & MkDocs Build

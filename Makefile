@@ -37,11 +37,13 @@ opa-check: ## Check Rego syntax and compilation across all policies
 	@$(OPA) check $(HCL_POLICY_DIR)/
 
 .PHONY: test-unit
-test-unit: ## Run fast offline OPA unit tests for all Rego policies
+test-unit: ## Run fast offline OPA unit tests for all Rego policies (with 75% coverage gate)
 	@echo "Running OPA unit tests (plan policies)..."
 	@$(OPA) test -v $(POLICY_DIR)/
+	@$(OPA) test --coverage --threshold 75 $(POLICY_DIR)/ >/dev/null
 	@echo "Running OPA unit tests (HCL static policies)..."
 	@$(OPA) test -v $(HCL_POLICY_DIR)/
+	@$(OPA) test --coverage --threshold 75 $(HCL_POLICY_DIR)/ >/dev/null
 
 .PHONY: test-domain
 test-domain: ## Run OPA unit tests for one domain (usage: make test-domain DOMAIN=storage)
@@ -208,10 +210,17 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 		"MGC.VAR.002:mgc_var_ensure_explicit_type.rego" \
 		"MGC.VAR.003:mgc_var_ensure_description.rego"; do \
 		id=$${pair%%:*}; file=$${pair#*:}; pol="$(HCL_POLICY_DIR)/$$file"; \
-		if $(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" --policy "$$pol" >/dev/null 2>&1; then \
-			echo "ERROR: test/cases/$$id/fail/main.tf should have failed!"; exit 1; \
+		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" --policy "$$pol" 2>&1); \
+		rc=$$?; \
+		if [ $$rc -eq 0 ] || ! echo "$$out" | grep -Fq "[$$id]"; then \
+			echo "$$out"; \
+			echo "ERROR: test/cases/$$id/fail/main.tf did not trigger [$$id]!"; exit 1; \
 		fi; \
-		$(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/pass/main.tf" --policy "$$pol" >/dev/null || { echo "ERROR: test/cases/$$id/pass/main.tf should have passed!"; exit 1; }; \
+		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/pass/main.tf" --policy "$$pol" 2>&1); \
+		if [ $$? -ne 0 ]; then \
+			echo "$$out"; \
+			echo "ERROR: test/cases/$$id/pass/main.tf should have passed!"; exit 1; \
+		fi; \
 	done
 	@echo "OK: All 10 individual HCL2 test scenarios passed."
 
