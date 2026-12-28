@@ -10,7 +10,7 @@ CONFTEST := $(shell PATH="$(LOCAL_BIN):$$PATH" command -v conftest 2>/dev/null |
 OPA_VERSION := 1.23.2
 OPA_SHA256 := 287fd4055e516c612d6beaf04d29413cdea2c3bcbac57d8e0b385f83ec025c5b
 CONFTEST_VERSION := 0.71.1
-CONFTEST_BIN_SHA256 := 3a86abbf1564b4d15c228792d469dafac70abd5c7c7fb7c36fdba299832b1ef1
+CONFTEST_TAR_SHA256 := c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985
 
 .PHONY: help
 help: ## Show available make targets
@@ -31,9 +31,9 @@ tools-install: ## Install OPA and Conftest into ~/.local/bin with SHA-256 verifi
 	@if [ ! -x "$(CONFTEST)" ] || ! "$(CONFTEST)" --version 2>/dev/null | grep -Eq "Conftest:[[:space:]]*v?$(CONFTEST_VERSION)([[:space:]]|$$)"; then \
 		echo "Installing Conftest v$(CONFTEST_VERSION) into $(LOCAL_BIN)/conftest..."; \
 		tmpdir=$$(mktemp -d); trap 'rm -rf "$$tmpdir"' EXIT; \
-		set -o pipefail && \
-		curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" | tar -xz -C "$$tmpdir" conftest && \
-		echo "$(CONFTEST_BIN_SHA256)  $$tmpdir/conftest" | sha256sum -c - && \
+		curl -fsSL -o "$$tmpdir/conftest.tar.gz" "https://github.com/open-policy-agent/conftest/releases/download/v$(CONFTEST_VERSION)/conftest_$(CONFTEST_VERSION)_Linux_x86_64.tar.gz" && \
+		echo "$(CONFTEST_TAR_SHA256)  $$tmpdir/conftest.tar.gz" | sha256sum -c - && \
+		tar -xzf "$$tmpdir/conftest.tar.gz" -C "$$tmpdir" conftest && \
 		install -m 0755 "$$tmpdir/conftest" "$(LOCAL_BIN)/conftest"; \
 	else \
 		echo "Conftest v$(CONFTEST_VERSION) already installed at $(CONFTEST)"; \
@@ -207,32 +207,37 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 		echo "ERROR: Expected violations in examples/hcl-non-compliant/main.tf, but got 0!"; exit 1; \
 	fi; \
 	for pol in $(HCL_POLICY_DIR)/*.rego; do \
-		case "$$pol" in *_test.rego|*/hcl_helpers.rego) continue;; esac; \
-		id=$$(sed -n 's/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "$$pol" | head -n 1); \
+		case "$$pol" in *_test.rego|*_helpers.rego) continue;; esac; \
+		id=$$(sed -n '/__rego_metadata__/,/}/s/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "$$pol" | head -n 1); \
 		[ -n "$$id" ] || { echo "ERROR: Missing __rego_metadata__ id in $$pol"; exit 1; }; \
 		echo "$$out" | grep -Fq "[$$id]" || { echo "ERROR: Expected policy $$id to trigger on examples/hcl-non-compliant/main.tf!"; exit 1; }; \
 	done; \
 	echo "OK: HCL non-compliant example triggered all expected Layer 2 policies."
 	@echo ""
 	@echo "==> [3/3] Validating individual HCL2 test cases (auto-discovered from $(HCL_POLICY_DIR)/)..."
-	@helper="$(HCL_POLICY_DIR)/hcl_helpers.rego"; count=0; \
+	@helper_flags=(); \
+	for hf in $(HCL_POLICY_DIR)/*_helpers.rego; do \
+		[ -f "$$hf" ] && helper_flags+=(--policy "$$hf"); \
+	done; \
+	count=0; \
 	for pol in $(HCL_POLICY_DIR)/*.rego; do \
-		case "$$pol" in *_test.rego|*/hcl_helpers.rego) continue;; esac; \
-		id=$$(sed -n 's/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "$$pol" | head -n 1); \
+		case "$$pol" in *_test.rego|*_helpers.rego) continue;; esac; \
+		id=$$(sed -n '/__rego_metadata__/,/}/s/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "$$pol" | head -n 1); \
 		[ -n "$$id" ] || { echo "ERROR: Missing __rego_metadata__ id in $$pol"; exit 1; }; \
-		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" --policy "$$helper" --policy "$$pol" 2>&1); \
+		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/fail/main.tf" "$${helper_flags[@]}" --policy "$$pol" 2>&1); \
 		rc=$$?; \
 		if [ $$rc -eq 0 ] || ! echo "$$out" | grep -Fq "[$$id]"; then \
 			echo "$$out"; \
 			echo "ERROR: test/cases/$$id/fail/main.tf did not trigger [$$id]!"; exit 1; \
 		fi; \
-		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/pass/main.tf" --policy "$$helper" --policy "$$pol" 2>&1); \
+		out=$$($(CONFTEST) test --parser hcl2 --fail-on-warn "test/cases/$$id/pass/main.tf" "$${helper_flags[@]}" --policy "$$pol" 2>&1); \
 		if [ $$? -ne 0 ]; then \
 			echo "$$out"; \
 			echo "ERROR: test/cases/$$id/pass/main.tf should have passed!"; exit 1; \
 		fi; \
 		count=$$((count + 2)); \
 	done; \
+	[ $$count -gt 0 ] || { echo "ERROR: No HCL policies discovered in $(HCL_POLICY_DIR)/!"; exit 1; }; \
 	echo "OK: All $$count individual HCL2 test scenarios passed."
 
 .PHONY: examples-clean

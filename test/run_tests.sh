@@ -5,7 +5,10 @@ set -o pipefail
 # --- Configuração ---
 POLICY_ROOT_PATH="../policy/rego/mgc"
 HCL_POLICY_ROOT_PATH="../policy/rego/hcl"
-HCL_HELPER_FILE="${HCL_POLICY_ROOT_PATH}/hcl_helpers.rego"
+HCL_HELPER_FLAGS=()
+for hcl_helper in "${HCL_POLICY_ROOT_PATH}"/*_helpers.rego; do
+    [ -f "${hcl_helper}" ] && HCL_HELPER_FLAGS+=(--policy "${hcl_helper}")
+done
 TEST_CASES_DIR="./cases"
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -109,8 +112,8 @@ done
 declare -A HCL_POLICY_MAP
 for hcl_file in "${HCL_POLICY_ROOT_PATH}"/*.rego; do
     hcl_base=$(basename "${hcl_file}")
-    case "${hcl_base}" in *_test.rego|hcl_helpers.rego) continue ;; esac
-    hcl_id=$(sed -n 's/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "${hcl_file}" | head -n 1)
+    case "${hcl_base}" in *_test.rego|*_helpers.rego) continue ;; esac
+    hcl_id=$(sed -n '/__rego_metadata__/,/}/s/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "${hcl_file}" | head -n 1)
     if [ -n "${hcl_id}" ]; then
         HCL_POLICY_MAP["${hcl_id}"]="${hcl_base}"
     fi
@@ -161,7 +164,7 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
             ((TOTAL_SCENARIOS++))
             echo "  ├─ Running FAIL case (expected to fail)..."
             if [ "${IS_HCL_POLICY}" = true ]; then
-                if ! conftest test --parser hcl2 --fail-on-warn "${FAIL_DIR}/main.tf" --policy "${HCL_HELPER_FILE}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                if ! conftest test --parser hcl2 --fail-on-warn "${FAIL_DIR}/main.tf" "${HCL_HELPER_FLAGS[@]}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
                     echo -e "  │  └─ ${GREEN}[PASS]${NC} Policy correctly failed as expected."
                     ((PASS_COUNT++))
                 else
@@ -190,11 +193,11 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
             ((TOTAL_SCENARIOS++))
             echo "  └─ Running PASS case (expected to pass)..."
             if [ "${IS_HCL_POLICY}" = true ]; then
-                if conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" --policy "${HCL_HELPER_FILE}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                if conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" "${HCL_HELPER_FLAGS[@]}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
                     echo -e "     └─ ${GREEN}[PASS]${NC} Policy correctly passed as expected."
                     ((PASS_COUNT++))
                 else
-                    conftest_output=$(conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" --policy "${HCL_HELPER_FILE}" --policy "${POLICY_FILE}" 2>&1)
+                    conftest_output=$(conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" "${HCL_HELPER_FLAGS[@]}" --policy "${POLICY_FILE}" 2>&1)
                     echo -e "     └─ ${RED}[FAIL]${NC} Policy failed unexpectedly (false positive)."
                     echo -e "        Error: ${conftest_output}"
                     ((FAIL_COUNT++))

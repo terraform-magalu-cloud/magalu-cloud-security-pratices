@@ -27,18 +27,8 @@ jobs:
         with:
           version: 1.23.2
 
-      - name: Check Rego syntax and compilation
-        run: |
-          opa check policy/rego/mgc/
-          opa check policy/rego/hcl/
-
-      - name: Check Rego formatting
-        run: opa fmt --fail --diff policy/rego/mgc/ policy/rego/hcl/
-
-      - name: Run OPA unit tests with coverage threshold
-        run: |
-          opa test -v --coverage --threshold 90 policy/rego/mgc/
-          opa test -v --coverage --threshold 90 policy/rego/hcl/
+      - name: Run Rego check, format, and unit tests (90% coverage gate)
+        run: make validate-rego
 
       - name: Validate shell test runner syntax
         run: bash -n test/run_tests.sh
