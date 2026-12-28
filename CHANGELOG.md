@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+### Features & New Security Domain (`MGC.SEC.*`)
+
+* **Security Domain (`MGC.SEC.001` – `MGC.SEC.005`):** Add 5 new OPA/Rego policies for sensitive data protection in `tfplan.json`, expanding total coverage to **60 policies across 8 domains** ([e4c9a8a](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/e4c9a8ae79c0d9341b0952bd29a33678b322f3aa), [c8a15e2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/c8a15e27a113249adab7b0d34658194dc1d7e497)):
+  * `MGC.SEC.001` (`HIGH`): Require `sensitive = true` on variables with sensitive names (with allowlist for non-sensitive suffixes such as `*_name`, `*_id`, `*_ttl`, `*_length`).
+  * `MGC.SEC.002` (`CRITICAL`): Disallow hardcoded `default` values on sensitive variables.
+  * `MGC.SEC.003` (`HIGH`): Require `sensitive = true` on outputs with sensitive names.
+  * `MGC.SEC.004` (`CRITICAL`): Detect hardcoded secrets in VM `user_data` (plain text and Base64-encoded) without leaking secret values in messages.
+  * `MGC.SEC.005` (`MEDIUM`): Enforce `local_sensitive_file` instead of `local_file` when writing private keys, certificates, or credentials.
+* **Makefile & Example Variable Handling:** Inject valid UUIDv4 mock `TF_VAR_*` fallbacks in `plan-example` and remove hardcoded defaults from sensitive variables in `examples/compliant` and `examples/modules-compliant` ([70fdb9d](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/70fdb9df4833e07a955f98495f66cf0a95d75c0a), [c8a15e2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/c8a15e27a113249adab7b0d34658194dc1d7e497)).
+
+### Bug Fixes
+
+* **Database (`MGC.DB.005`, `MGC.DB.006`, `MGC.DB.007`):** Inspect `input.configuration` when `after_unknown` is `true` for Optional+Computed attributes (`parameter_group`, `backup_start_at`), fixing false negatives when those attributes are omitted in HCL ([7edec3a](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/7edec3a603ae6a40b3d812acc03e8a9ac664c3fa)).
+* **Network (`MGC.NET.015`, `MGC.NET.016`):** Handle Optional+Computed `dns_nameservers` (`MGC.NET.015`) and write-only `subnet_ids` (`MGC.NET.016`) via `input.configuration`, eliminating false negatives and false positives on `MagaluCloud/mgc v0.56.0` ([1d68f45](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/1d68f45d53de1671f54a2f29dfebcaabf240e4be)).
+* **Test Runner (`test/run_tests.sh`):** Export default mock `MGC_*` / `TF_VAR_*` values (UUIDv4 + `br-ne1`), pass `-input=false` to Terraform, and surface Terraform plan error diagnostics on failure ([7aedef6](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/7aedef6cf5a3a5809c631912a09777fc7aaae432)).
+
+### Testing, Documentation & Refactoring
+
+* Expand OPA unit test suite to **80 tests** (covering `MGC.SEC.001` – `MGC.SEC.005` and `after_unknown`/`configuration` paths in Database and Network) ([f30348a](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/f30348abc071ec0c0d70dee0f9e9cc943d331d1e), [153afd1](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/153afd12f6369607112b8e3fb59baa82cb4be67a)).
+* Add Terraform test cases for `MGC.SEC.001` – `MGC.SEC.005`, update legacy cases (`MGC.CR.005`, `MGC.DB.006`, `MGC.LB.002`, `MGC.LB.004`, `MGC.NET.018`, `MGC.STORAGE.006` – `009`) for `MagaluCloud/mgc v0.56.0`, and format all `.tf` files across `examples/` and `test/cases/` ([c8a15e2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/c8a15e27a113249adab7b0d34658194dc1d7e497), [1307e5e](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/1307e5e770b73da2acc8d88a507508b313833988)).
+* Generate `docs/policies/security.md`, register the Security section in `mkdocs.yml`, update `README.md` (`60 rules | 8 domains`), and update `.gitignore` ([2ac8673](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/2ac867367b1b8e93a93d6231f30d87bf0dcb3fae)).
+
 ## [0.3.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
