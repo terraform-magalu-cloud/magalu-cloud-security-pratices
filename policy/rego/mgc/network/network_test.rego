@@ -287,3 +287,147 @@ test_net_008_fail_protocol_all_public if {
 	some msg in msgs
 	contains(msg, "[MGC.NET.008][CRITICAL]")
 }
+
+test_net_015_016_after_unknown_and_config_fallback if {
+	fail_msgs := deny with input as {
+		"resource_changes": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_no_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"change": {
+					"actions": ["create"],
+					"after": {"description": "Subnet with unknown dns", "cidr_block": "10.0.1.0/24"},
+					"after_unknown": {"dns_nameservers": true},
+				},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.null_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"change": {
+					"actions": ["create"],
+					"after": {"subnet_ids": null},
+				},
+			},
+		],
+		"configuration": {"root_module": {"resources": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_no_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"expressions": {"cidr_block": {"constant_value": "10.0.1.0/24"}},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.null_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"expressions": {},
+			},
+		]}},
+	}
+	some m15 in fail_msgs
+	contains(m15, "[MGC.NET.015][LOW]")
+	some m16 in fail_msgs
+	contains(m16, "[MGC.NET.016][MEDIUM]")
+
+	pass_msgs := deny with input as {
+		"resource_changes": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_with_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"change": {
+					"actions": ["create"],
+					"after": {"description": "Subnet with ref dns", "cidr_block": "10.0.1.0/24"},
+					"after_unknown": {"dns_nameservers": true},
+				},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.ref_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"change": {
+					"actions": ["create"],
+					"after": {"subnet_ids": null},
+				},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.const_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"change": {
+					"actions": ["create"],
+					"after": {"subnet_ids": null},
+				},
+			},
+		],
+		"configuration": {"root_module": {"resources": [
+			{
+				"address": "mgc_network_vpcs_subnets.unknown_with_dns",
+				"type": "mgc_network_vpcs_subnets",
+				"expressions": {"dns_nameservers": {"references": ["var.dns_servers"]}},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.ref_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"expressions": {"subnet_ids": {"references": ["mgc_network_vpcs_subnets.app.id"]}},
+			},
+			{
+				"address": "mgc_network_vpcs_interfaces.const_subnets",
+				"type": "mgc_network_vpcs_interfaces",
+				"expressions": {"subnet_ids": {"constant_value": ["subnet-123"]}},
+			},
+		]}},
+	}
+	count(pass_msgs) == 0
+}
+
+test_net_001_002_006_fail_uppercase_direction_and_protocol if {
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_network_security_groups_rules.upper_ssh",
+			"type": "mgc_network_security_groups_rules",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"direction": "INGRESS",
+					"protocol": "TCP",
+					"remote_ip_prefix": "0.0.0.0/0",
+					"port_range_min": 22,
+					"port_range_max": 22,
+					"description": "Uppercase SSH",
+				},
+			},
+		},
+		{
+			"address": "mgc_network_security_groups_rules.upper_rdp",
+			"type": "mgc_network_security_groups_rules",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"direction": "Ingress",
+					"protocol": "Tcp",
+					"remote_ip_prefix": "0.0.0.0/0",
+					"port_range_min": 3389,
+					"port_range_max": 3389,
+					"description": "Mixed-case RDP",
+				},
+			},
+		},
+		{
+			"address": "mgc_network_security_groups_rules.upper_db",
+			"type": "mgc_network_security_groups_rules",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"direction": "INGRESS",
+					"protocol": "TCP",
+					"remote_ip_prefix": "0.0.0.0/0",
+					"port_range_min": 5432,
+					"port_range_max": 5432,
+					"description": "Uppercase Postgres",
+				},
+			},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "[MGC.NET.001][CRITICAL]")
+	some m2 in msgs
+	contains(m2, "[MGC.NET.002][CRITICAL]")
+	some m6 in msgs
+	contains(m6, "[MGC.NET.006][HIGH]")
+}

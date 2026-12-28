@@ -238,3 +238,54 @@ test_db_005_007_pass_after_unknown_when_referenced_in_config if {
 	}
 	count(msgs) == 0
 }
+
+test_db_006_cluster_after_unknown_and_blank_pg if {
+	fail_msgs := deny with input as {
+		"resource_changes": [
+			{
+				"address": "mgc_dbaas_clusters.unknown_no_pg",
+				"type": "mgc_dbaas_clusters",
+				"change": {
+					"actions": ["create"],
+					"after": {"backup_retention_days": 14},
+					"after_unknown": {"parameter_group": true},
+				},
+			},
+			{
+				"address": "mgc_dbaas_clusters.blank_pg",
+				"type": "mgc_dbaas_clusters",
+				"change": {
+					"actions": ["create"],
+					"after": {"backup_retention_days": 14, "parameter_group": "   "},
+				},
+			},
+		],
+		"configuration": {"root_module": {"resources": [{
+			"address": "mgc_dbaas_clusters.unknown_no_pg",
+			"type": "mgc_dbaas_clusters",
+			"expressions": {"backup_retention_days": {"constant_value": 14}},
+		}]}},
+	}
+	some m1 in fail_msgs
+	contains(m1, "unknown_no_pg")
+	some m2 in fail_msgs
+	contains(m2, "blank_pg")
+
+	pass_msgs := deny with input as {
+		"resource_changes": [{
+			"address": "mgc_dbaas_clusters.unknown_with_pg",
+			"type": "mgc_dbaas_clusters",
+			"change": {
+				"actions": ["create"],
+				"after": {"backup_retention_days": 14, "backup_start_at": "02:00:00", "deletion_protected": true},
+				"after_unknown": {"parameter_group": true},
+			},
+		}],
+		"configuration": {"root_module": {"resources": [{
+			"address": "mgc_dbaas_clusters.unknown_with_pg",
+			"type": "mgc_dbaas_clusters",
+			"expressions": {"parameter_group": {"references": ["mgc_dbaas_parameter_groups.custom.id"]}},
+		}]}},
+	}
+	count(pass_msgs) == 0
+}

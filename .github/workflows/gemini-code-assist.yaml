@@ -19,7 +19,7 @@ jobs:
       issues: write
     steps:
       - name: Add gemini-code-assist as PR reviewer
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             // 1. Tenta atribuir diretamente o app/bot como revisor
@@ -60,7 +60,7 @@ jobs:
       issues: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
@@ -149,8 +149,13 @@ jobs:
               if not text:
                   return text
               patterns = [
-                  (r'-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----', '[REDACTED PRIVATE KEY]'),
+                  (r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----', '[REDACTED PRIVATE KEY]'),
                   (r'\b(gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b', '[REDACTED TOKEN]'),
+                  (r'\bglpat-[A-Za-z0-9\-_]{20,}\b', '[REDACTED GITLAB TOKEN]'),
+                  (r'\bxox[baprs]-[0-9A-Za-z\-]{10,}\b', '[REDACTED SLACK TOKEN]'),
+                  (r'\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\b', '[REDACTED STRIPE KEY]'),
+                  (r'\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b', '[REDACTED JWT]'),
+                  (r'(?i)\b((?:postgres|postgresql|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|amqps)://[^/\s:@]*):[^/\s@]{4,}@', r'\1:[REDACTED]@'),
                   (r'\bAIza[0-9A-Za-z\-_]{30,}\b', '[REDACTED API KEY]'),
                   (r'\bAKIA[0-9A-Z]{16}\b', '[REDACTED ACCESS KEY]'),
                   (r'(?i)(bearer\s+)[A-Za-z0-9\-._~+/]+=*', r'\1[REDACTED]'),

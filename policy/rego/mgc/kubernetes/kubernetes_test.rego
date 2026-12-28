@@ -149,3 +149,85 @@ test_k8s_005_fail_cluster_single_subnet_id if {
 	some msg in msgs
 	contains(msg, "[MGC.K8S.005][MEDIUM]")
 }
+
+test_k8s_003_fail_write_only_disabled_in_config if {
+	msgs := deny with input as {
+		"resource_changes": [{
+			"address": "mgc_kubernetes_cluster.wo_disabled",
+			"type": "mgc_kubernetes_cluster",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"allowed_cidrs": ["10.0.0.0/24"],
+					"description": "Cluster with write-only anti-affinity disabled",
+					"subnet_ids": ["subnet-a", "subnet-b"],
+				},
+			},
+		}],
+		"configuration": {"root_module": {"resources": [{
+			"address": "mgc_kubernetes_cluster.wo_disabled",
+			"type": "mgc_kubernetes_cluster",
+			"expressions": {"enabled_server_group": {"constant_value": false}},
+		}]}},
+	}
+	some msg in msgs
+	contains(msg, "[MGC.K8S.003][MEDIUM]")
+}
+
+test_k8s_003_pass_no_cross_module_collision_and_no_duplicate_findings if {
+	# module.safe is active (enabled_server_group = true); module.disabled has count = 0 -> 0 alerts.
+	safe_msgs := deny with input as {
+		"resource_changes": [{
+			"address": "module.safe.mgc_kubernetes_cluster.this[0]",
+			"type": "mgc_kubernetes_cluster",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"allowed_cidrs": ["10.0.0.0/24"],
+					"description": "Safe cluster",
+					"subnet_ids": ["subnet-a", "subnet-b"],
+				},
+			},
+		}],
+		"configuration": {"root_module": {"module_calls": {
+			"safe": {"module": {"resources": [{
+				"address": "mgc_kubernetes_cluster.this",
+				"type": "mgc_kubernetes_cluster",
+				"expressions": {"enabled_server_group": {"constant_value": true}},
+			}]}},
+			"disabled": {"module": {"resources": [{
+				"address": "mgc_kubernetes_cluster.this",
+				"type": "mgc_kubernetes_cluster",
+				"expressions": {"enabled_server_group": {"constant_value": false}},
+			}]}},
+		}}},
+	}
+	count(safe_msgs) == 0
+
+	# Active child module with enabled_server_group = false in both after and configuration -> exactly 1 alert.
+	dup_msgs := deny with input as {
+		"resource_changes": [{
+			"address": "module.bad.mgc_kubernetes_cluster.this[0]",
+			"type": "mgc_kubernetes_cluster",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"allowed_cidrs": ["10.0.0.0/24"],
+					"description": "Bad cluster",
+					"enabled_server_group": false,
+					"subnet_ids": ["subnet-a", "subnet-b"],
+				},
+			},
+		}],
+		"configuration": {"root_module": {"module_calls": {
+			"bad": {"module": {"resources": [{
+				"address": "mgc_kubernetes_cluster.this",
+				"type": "mgc_kubernetes_cluster",
+				"expressions": {"enabled_server_group": {"constant_value": false}},
+			}]}},
+		}}},
+	}
+	count(dup_msgs) == 1
+	some m in dup_msgs
+	contains(m, "module.bad.mgc_kubernetes_cluster.this[0]")
+}

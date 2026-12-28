@@ -4,7 +4,7 @@
 [![Policy Tests](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/test.yaml?branch=main&label=Policy%20Tests&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions/workflows/test.yaml)
 [![Pre-commit](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/pre-commit.yaml?branch=main&label=Pre-commit&style=for-the-badge)](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/actions/workflows/pre-commit.yaml)
 [![Docs Deploy](https://img.shields.io/github/actions/workflow/status/terraform-magalu-cloud/magalu-cloud-security-pratices/ci.yml?branch=main&label=Docs&style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
-[![Policies](https://img.shields.io/badge/Policies-60%20rules%20%7C%208%20domains-blue?style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
+[![Policies](https://img.shields.io/badge/Policies-65%20rules%20%7C%209%20domains-blue?style=for-the-badge)](https://terraform-magalu-cloud.github.io/magalu-cloud-security-pratices/)
 [![License](https://img.shields.io/github/license/terraform-magalu-cloud/magalu-cloud-security-pratices?style=for-the-badge)](./LICENSE)
 
 Welcome to the **Magalu Cloud Security Hub** repository! This project provides a comprehensive, community-driven collection of security policies for **Magalu Cloud**, implemented as *Policy-as-Code*.
@@ -31,7 +31,7 @@ You can use these policies to test your local Terraform plans in a few simple st
 
 ### Prerequisites
 - [Terraform](https://developer.hashicorp.com/terraform/downloads) (`v1.5.0+`, or `v1.11.1+` for `examples/modules-*`)
-- [Conftest](https://www.conftest.dev/install/) (`v0.49.0+` — tested with `v0.56.0`)
+- [Conftest](https://www.conftest.dev/install/) (`v0.49.0+` — tested with `v0.71.1`; policies use `import rego.v1` for compatibility)
 - [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa) (`v1.0.0+` — optional, for running unit tests and formatting)
 
 ### Usage
@@ -53,7 +53,12 @@ You can use these policies to test your local Terraform plans in a few simple st
 3.  **Run Conftest:**
     Execute `conftest` against your plan file, pointing the `--policy` flag to the `policy/rego/mgc` directory you cloned.
     ```bash
+    # Layer 1: Validate Terraform Plan JSON (60 policies)
     conftest test --policy /path/to/magalu-cloud-security-pratices/policy/rego/mgc/ tfplan.json
+
+    # Layer 2: Static HCL2 analysis directly on .tf files in the current directory (5 policies)
+    # Note: LOW policies (MGC.SEC.006, MGC.VAR.002, MGC.VAR.003) emit warnings; add --fail-on-warn to enforce as blocking in CI
+    conftest test --parser hcl2 --policy /path/to/magalu-cloud-security-pratices/policy/rego/hcl/ *.tf
     ```
 
     A non-zero exit code indicates that one or more security policies have been violated.
@@ -95,7 +100,7 @@ jobs:
 
       - name: Install Conftest
         run: |
-          CONFTEST_VERSION="0.56.0"
+          CONFTEST_VERSION="0.71.1"
           curl -sSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" | tar -xz -C /usr/local/bin conftest
 
       - name: Run Conftest Scan
@@ -104,18 +109,31 @@ jobs:
 
 ## Policy Coverage
 
-**60 Rego policies** (`import rego.v1`, evaluating `input.resource_changes` and `input.configuration`) across **8 Magalu Cloud domains**, fully compatible with root resources and child modules from [`terraform-magalu-cloud`](https://github.com/terraform-magalu-cloud):
+**65 Rego policies** (`import rego.v1`) across **9 domains** — **60 Layer-1 policies** (`policy/rego/mgc/`, evaluating `tfplan.json`) and **5 Layer-2 static HCL policies** (`policy/rego/hcl/`, evaluating `.tf` files directly with `--parser hcl2`), fully compatible with root resources and child modules from [`terraform-magalu-cloud`](https://github.com/terraform-magalu-cloud):
 
-| Domain | Policy IDs | Rules |
-| --- | --- | ---: |
-| Container Registry | `MGC.CR.001` – `MGC.CR.005` | 5 |
-| Database (DBaaS) | `MGC.DB.001` – `MGC.DB.008` | 8 |
-| Kubernetes | `MGC.K8S.001` – `MGC.K8S.005` | 5 |
-| Load Balancer | `MGC.LB.001` – `MGC.LB.004` | 4 |
-| Network | `MGC.NET.001` – `MGC.NET.018` | 18 |
-| Security (Sensitive Data) | `MGC.SEC.001` – `MGC.SEC.005` | 5 |
-| Storage (Object & Block) | `MGC.STORAGE.001` – `MGC.STORAGE.010` | 10 |
-| Virtual Machine | `MGC.VM.001` – `MGC.VM.005` | 5 |
+| Domain | Policy IDs | Layer | Rules |
+| --- | --- | --- | ---: |
+| Container Registry | `MGC.CR.001` – `MGC.CR.005` | Plan JSON | 5 |
+| Database (DBaaS) | `MGC.DB.001` – `MGC.DB.008` | Plan JSON | 8 |
+| HCL Static Analysis | `MGC.VAR.001` – `MGC.VAR.003`, `MGC.SEC.006` – `MGC.SEC.007` | HCL2 (`*.tf`) | 5 |
+| Kubernetes | `MGC.K8S.001` – `MGC.K8S.005` | Plan JSON | 5 |
+| Load Balancer | `MGC.LB.001` – `MGC.LB.004` | Plan JSON | 4 |
+| Network | `MGC.NET.001` – `MGC.NET.018` | Plan JSON | 18 |
+| Security (Sensitive Data) | `MGC.SEC.001` – `MGC.SEC.005` | Plan JSON | 5 |
+| Storage (Object & Block) | `MGC.STORAGE.001` – `MGC.STORAGE.010` | Plan JSON | 10 |
+| Virtual Machine | `MGC.VM.001` – `MGC.VM.005` | Plan JSON | 5 |
+
+### Layer 2 (HCL Static Analysis) Enforcement & Secret Scanning
+
+Layer 2 policies (`policy/rego/hcl/`) follow a severity-aligned enforcement model in Conftest:
+
+| Severity | Conftest Rule | Policies | CI Behavior |
+| --- | --- | --- | --- |
+| `CRITICAL` | `deny` | `MGC.SEC.007` | Always blocking |
+| `MEDIUM` | `deny` | `MGC.VAR.001` | Always blocking |
+| `LOW` | `warn` | `MGC.SEC.006`, `MGC.VAR.002`, `MGC.VAR.003` (and `MGC.SEC.007` identifier advisories) | Advisory by default; blocking with `--fail-on-warn` |
+
+> **Complementary Secret Scanning:** `MGC.SEC.007` provides fast static HCL guardrails (recursive inspection of `locals` and sensitive `provider "mgc"` attributes), but regex/key-based checks cannot replace full entropy and git-history secret detection. Run dedicated secret scanners such as **Gitleaks** or **TruffleHog** alongside Conftest in CI/CD.
 
 ## Local Validation with Makefile
 
@@ -131,6 +149,9 @@ make validate-examples
 
 # Generate real Terraform plans and validate terraform-magalu-cloud org module examples
 make validate-modules-examples
+
+# Validate static HCL2 examples (Layer 2 — MGC.VAR.* and MGC.SEC.006-007)
+make validate-hcl
 
 # Validate any Terraform plan JSON against all policies
 make validate-plan PLAN=path/to/tfplan.json

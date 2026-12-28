@@ -17,7 +17,8 @@ deny contains msg if {
 	config := resource_change.change.after
 	is_object(config)
 
-	config.direction == "ingress"
+	is_string(config.direction)
+	lower(config.direction) == "ingress"
 	config.remote_ip_prefix in {"0.0.0.0/0", "::/0"}
 	config.port_range_min != null
 	config.port_range_max != null

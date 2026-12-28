@@ -10,13 +10,16 @@ __rego_metadata__ contains {
 	"category": "Virtual Machine",
 }
 
-vm_config_matches_active_change(config_address) if {
-	rc := input.resource_changes[_]
-	rc.type == "mgc_virtual_machine_instances"
-	rc.change.actions != ["delete"]
-	base_addr := regex.replace(rc.address, `\[[^\]]+\]$`, "")
-	endswith(base_addr, config_address)
-}
+vm001_module_prefix(path) := concat(".", [sprintf("module.%s", [path[i + 1]]) |
+	some i, seg in path
+	seg == "module_calls"
+	is_string(path[i + 1])
+])
+
+vm001_config_full_address(path, res_address) := sprintf("%s.%s", [prefix, res_address]) if {
+	prefix := vm001_module_prefix(path)
+	prefix != ""
+} else := res_address
 
 deny contains msg if {
 	resource_change := input.resource_changes[_]
@@ -30,14 +33,24 @@ deny contains msg if {
 	msg := sprintf("[MGC.VM.001][HIGH] VM instance '%s' is configured to allocate a public IP.", [resource_change.address])
 }
 
-# Fallback for write-only attribute 'allocate_public_ipv4' when omitted from resource_changes.change.after
+# Fallback for write-only attribute 'allocate_public_ipv4' when omitted/null in resource_changes.change.after
 deny contains msg if {
-	walk(input.configuration, [_, resource])
+	walk(input.configuration, [path, resource])
 	is_object(resource)
 	resource.type == "mgc_virtual_machine_instances"
-	vm_config_matches_active_change(resource.address)
+	full_addr := vm001_config_full_address(path, resource.address)
+
+	rc := input.resource_changes[_]
+	rc.type == "mgc_virtual_machine_instances"
+	rc.change.actions != ["delete"]
+	regex.replace(rc.address, `\[[^\]]+\]`, "") == full_addr
+
+	after := object.get(rc.change, "after", {})
+	is_object(after)
+	object.get(after, "allocate_public_ipv4", null) == null
+
 	config := resource.expressions
 	object.get(config, "allocate_public_ipv4", {"constant_value": false}).constant_value == true
 
-	msg := sprintf("[MGC.VM.001][HIGH] VM instance '%s' is configured to allocate a public IP.", [resource.address])
+	msg := sprintf("[MGC.VM.001][HIGH] VM instance '%s' is configured to allocate a public IP.", [rc.address])
 }

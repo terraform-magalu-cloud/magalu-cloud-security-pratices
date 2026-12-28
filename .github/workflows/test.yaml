@@ -20,21 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup OPA
-        uses: open-policy-agent/setup-opa@v2
+        uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
         with:
           version: 1.23.2
 
-      - name: Check Rego syntax and compilation
-        run: opa check policy/rego/mgc/
-
-      - name: Check Rego formatting
-        run: opa fmt --fail --diff policy/rego/mgc/
-
-      - name: Run OPA unit tests with coverage threshold
-        run: opa test -v --coverage --threshold 75 policy/rego/mgc/
+      - name: Run Rego check, format, and unit tests (90% coverage gate)
+        run: make validate-rego
 
       - name: Validate shell test runner syntax
         run: bash -n test/run_tests.sh
@@ -44,15 +38,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: '1.11.1'
 
       - name: Install OPA and Conftest
         run: make tools-install
+
+      - name: Validate static HCL2 examples (Layer 2)
+        run: make validate-hcl
 
       - name: Validate direct provider examples
         run: make validate-examples
@@ -65,15 +62,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
 
       - name: Install MkDocs dependencies
-        run: pip install mkdocs mkdocs-material
+        run: pip install -r requirements-docs.txt
 
       - name: Generate policy docs
         run: python3 scripts/generate_docs.py

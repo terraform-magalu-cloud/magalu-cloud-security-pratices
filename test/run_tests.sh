@@ -4,6 +4,11 @@ set -o pipefail
 
 # --- Configuração ---
 POLICY_ROOT_PATH="../policy/rego/mgc"
+HCL_POLICY_ROOT_PATH="../policy/rego/hcl"
+HCL_HELPER_FLAGS=()
+for hcl_helper in "${HCL_POLICY_ROOT_PATH}"/*_helpers.rego; do
+    [ -f "${hcl_helper}" ] && HCL_HELPER_FLAGS+=(--policy "${hcl_helper}")
+done
 TEST_CASES_DIR="./cases"
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -93,6 +98,27 @@ POLICY_MAP=(
     ["MGC.VM.005"]="vm/mgc_vm_disallow_public_ip_attach.rego"
 )
 
+# Filtro opcional por camada: --hcl-only | --plan-only
+LAYER_FILTER="all"
+for arg in "$@"; do
+    case "${arg}" in
+        --hcl-only) LAYER_FILTER="hcl" ;;
+        --plan-only) LAYER_FILTER="plan" ;;
+        *) echo "Usage: $0 [--hcl-only|--plan-only]"; exit 1 ;;
+    esac
+done
+
+# --- MAPA DE POLÍTICAS HCL2 (Camada 2 — descoberta dinâmica via __rego_metadata__) ---
+declare -A HCL_POLICY_MAP
+for hcl_file in "${HCL_POLICY_ROOT_PATH}"/*.rego; do
+    hcl_base=$(basename "${hcl_file}")
+    case "${hcl_base}" in *_test.rego|*_helpers.rego) continue ;; esac
+    hcl_id=$(sed -n '/__rego_metadata__/,/}/s/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' "${hcl_file}" | head -n 1)
+    if [ -n "${hcl_id}" ]; then
+        HCL_POLICY_MAP["${hcl_id}"]="${hcl_base}"
+    fi
+done
+
 
 # Cores
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; NC='\033[0m'
@@ -108,18 +134,22 @@ fi
 for policy_dir in "${TEST_CASES_DIR}"/*; do
     if [ -d "${policy_dir}" ]; then
         POLICY_ID=$(basename "${policy_dir}")
-
-
-        echo -e "\n${YELLOW}► Testing Policy: ${POLICY_ID}${NC}"
-
         policy_file_name=${POLICY_MAP[${POLICY_ID}]}
+        IS_HCL_POLICY=false
 
-        if [ -z "${policy_file_name}" ]; then
+        if [ -n "${policy_file_name}" ]; then
+            [ "${LAYER_FILTER}" = "hcl" ] && continue
+            POLICY_FILE="${POLICY_ROOT_PATH}/${policy_file_name}"
+        elif [ -n "${HCL_POLICY_MAP[${POLICY_ID}]}" ]; then
+            [ "${LAYER_FILTER}" = "plan" ] && continue
+            POLICY_FILE="${HCL_POLICY_ROOT_PATH}/${HCL_POLICY_MAP[${POLICY_ID}]}"
+            IS_HCL_POLICY=true
+        else
             echo -e "  └─ ${RED}[ERROR]${NC} No policy file mapped for ID ${POLICY_ID} in run_tests.sh. Skipping."
             ((FAIL_COUNT++)); continue;
         fi
 
-        POLICY_FILE="${POLICY_ROOT_PATH}/${policy_file_name}"
+        echo -e "\n${YELLOW}► Testing Policy: ${POLICY_ID}${NC}"
 
         if [ ! -f "${POLICY_FILE}" ]; then
             echo -e "  └─ ${RED}[ERROR]${NC} Policy file not found at ${POLICY_FILE}. Skipping."
@@ -133,17 +163,27 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
         if [ -d "${FAIL_DIR}" ]; then
             ((TOTAL_SCENARIOS++))
             echo "  ├─ Running FAIL case (expected to fail)..."
-            tf_err=""
-            if ! tf_err=$( ( cd "${FAIL_DIR}" && terraform init -upgrade -input=false -no-color >/dev/null && terraform plan -input=false -no-color -out=tfplan.binary >/dev/null && terraform show -json tfplan.binary > tfplan.json ) 2>&1 ); then
-                echo -e "  │  └─ ${RED}[ERROR]${NC} Failed to generate tfplan.json for FAIL case."
-                echo "${tf_err}" | grep -E "Error:|on main\.tf" | head -n 4 | sed 's/^/  │        /'
-                ((FAIL_COUNT++))
-            elif ! conftest test "${FAIL_DIR}/tfplan.json" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
-                echo -e "  │  └─ ${GREEN}[PASS]${NC} Policy correctly failed as expected."
-                ((PASS_COUNT++))
+            if [ "${IS_HCL_POLICY}" = true ]; then
+                if ! conftest test --parser hcl2 --fail-on-warn "${FAIL_DIR}/main.tf" "${HCL_HELPER_FLAGS[@]}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                    echo -e "  │  └─ ${GREEN}[PASS]${NC} Policy correctly failed as expected."
+                    ((PASS_COUNT++))
+                else
+                    echo -e "  │  └─ ${RED}[FAIL]${NC} Policy did NOT fail as expected."
+                    ((FAIL_COUNT++))
+                fi
             else
-                echo -e "  │  └─ ${RED}[FAIL]${NC} Policy did NOT fail as expected."
-                ((FAIL_COUNT++))
+                tf_err=""
+                if ! tf_err=$( ( cd "${FAIL_DIR}" && terraform init -upgrade -input=false -no-color >/dev/null && terraform plan -input=false -no-color -out=tfplan.binary >/dev/null && terraform show -json tfplan.binary > tfplan.json ) 2>&1 ); then
+                    echo -e "  │  └─ ${RED}[ERROR]${NC} Failed to generate tfplan.json for FAIL case."
+                    echo "${tf_err}" | grep -E "Error:|on main\.tf" | head -n 4 | sed 's/^/  │        /'
+                    ((FAIL_COUNT++))
+                elif ! conftest test "${FAIL_DIR}/tfplan.json" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                    echo -e "  │  └─ ${GREEN}[PASS]${NC} Policy correctly failed as expected."
+                    ((PASS_COUNT++))
+                else
+                    echo -e "  │  └─ ${RED}[FAIL]${NC} Policy did NOT fail as expected."
+                    ((FAIL_COUNT++))
+                fi
             fi
         fi
 
@@ -152,19 +192,31 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
         if [ -d "${PASS_DIR}" ]; then
             ((TOTAL_SCENARIOS++))
             echo "  └─ Running PASS case (expected to pass)..."
-            tf_err=""
-            if ! tf_err=$( ( cd "${PASS_DIR}" && terraform init -upgrade -input=false -no-color >/dev/null && terraform plan -input=false -no-color -out=tfplan.binary >/dev/null && terraform show -json tfplan.binary > tfplan.json ) 2>&1 ); then
-                echo -e "     └─ ${RED}[ERROR]${NC} Failed to generate tfplan.json for PASS case."
-                echo "${tf_err}" | grep -E "Error:|on main\.tf" | head -n 4 | sed 's/^/           /'
-                ((FAIL_COUNT++))
-            elif conftest test "${PASS_DIR}/tfplan.json" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
-                echo -e "     └─ ${GREEN}[PASS]${NC} Policy correctly passed as expected."
-                ((PASS_COUNT++))
+            if [ "${IS_HCL_POLICY}" = true ]; then
+                if conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" "${HCL_HELPER_FLAGS[@]}" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                    echo -e "     └─ ${GREEN}[PASS]${NC} Policy correctly passed as expected."
+                    ((PASS_COUNT++))
+                else
+                    conftest_output=$(conftest test --parser hcl2 --fail-on-warn "${PASS_DIR}/main.tf" "${HCL_HELPER_FLAGS[@]}" --policy "${POLICY_FILE}" 2>&1)
+                    echo -e "     └─ ${RED}[FAIL]${NC} Policy failed unexpectedly (false positive)."
+                    echo -e "        Error: ${conftest_output}"
+                    ((FAIL_COUNT++))
+                fi
             else
-                conftest_output=$(conftest test "${PASS_DIR}/tfplan.json" --policy "${POLICY_FILE}" 2>&1)
-                echo -e "     └─ ${RED}[FAIL]${NC} Policy failed unexpectedly (false positive)."
-                echo -e "        Error: ${conftest_output}"
-                ((FAIL_COUNT++))
+                tf_err=""
+                if ! tf_err=$( ( cd "${PASS_DIR}" && terraform init -upgrade -input=false -no-color >/dev/null && terraform plan -input=false -no-color -out=tfplan.binary >/dev/null && terraform show -json tfplan.binary > tfplan.json ) 2>&1 ); then
+                    echo -e "     └─ ${RED}[ERROR]${NC} Failed to generate tfplan.json for PASS case."
+                    echo "${tf_err}" | grep -E "Error:|on main\.tf" | head -n 4 | sed 's/^/           /'
+                    ((FAIL_COUNT++))
+                elif conftest test "${PASS_DIR}/tfplan.json" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
+                    echo -e "     └─ ${GREEN}[PASS]${NC} Policy correctly passed as expected."
+                    ((PASS_COUNT++))
+                else
+                    conftest_output=$(conftest test "${PASS_DIR}/tfplan.json" --policy "${POLICY_FILE}" 2>&1)
+                    echo -e "     └─ ${RED}[FAIL]${NC} Policy failed unexpectedly (false positive)."
+                    echo -e "        Error: ${conftest_output}"
+                    ((FAIL_COUNT++))
+                fi
             fi
         fi
     fi

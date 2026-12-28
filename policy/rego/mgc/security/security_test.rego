@@ -121,3 +121,56 @@ test_sec_005_pass_local_file_public_key if {
 	}]}
 	count(msgs) == 0
 }
+
+test_sec_004_fail_multiline_base64_and_modern_secret_patterns if {
+	b64_full := base64.encode("#!/bin/bash\nexport GITLAB_PAT=glpat-AbCdEfGhIjKlMnOpQrSt1234\n")
+	b64_multiline := sprintf("%s\n%s\n", [substring(b64_full, 0, 24), substring(b64_full, 24, count(b64_full) - 24)])
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_virtual_machine_instances.multiline_b64",
+			"type": "mgc_virtual_machine_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"image": "cloud-ubuntu-24.04 LTS",
+					"allocate_public_ipv4": false,
+					"creation_security_groups": ["sg-1"],
+					"ssh_key_name": "key-1",
+					"user_data": b64_multiline,
+				},
+			},
+		},
+		{
+			"address": "mgc_virtual_machine_instances.uri_secret",
+			"type": "mgc_virtual_machine_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"image": "cloud-ubuntu-24.04 LTS",
+					"allocate_public_ipv4": false,
+					"creation_security_groups": ["sg-1"],
+					"ssh_key_name": "key-1",
+					"user_data": "postgres://admin:SuperSecret99@db.internal:5432/app",
+				},
+			},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "multiline_b64")
+	some m2 in msgs
+	contains(m2, "uri_secret")
+}
+
+test_sec_001_002_003_pass_token_bounded_non_sensitive_names if {
+	msgs := deny with input as {"configuration": {"root_module": {
+		"variables": {
+			"tokenizer_mode": {"default": "strict"},
+			"secretarial_unit": {"default": "ops"},
+			"access_key_id": {"default": "00000000-0000-4000-8000-000000000001"},
+		},
+		"outputs": {
+			"tokenizer_status": {"sensitive": false},
+		},
+	}}}
+	count(msgs) == 0
+}

@@ -1,0 +1,14 @@
+title = "Magalu Cloud Security Practices Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow synthetic secret fixtures used exclusively in security policy tests and non-compliant examples"
+paths = [
+  '''^examples/hcl-non-compliant/main\.tf$''',
+  '''^examples/non-compliant/.*\.tf$''',
+  '''^test/cases/MGC\.SEC\.[0-9]+/fail/.*\.tf$''',
+  '''^policy/rego/hcl/hcl_test\.rego$''',
+  '''^policy/rego/mgc/security/security_test\.rego$''',
+]

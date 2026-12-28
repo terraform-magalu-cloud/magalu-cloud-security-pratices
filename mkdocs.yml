@@ -61,12 +61,15 @@ nav:
     - Policies:
         - Container Registry: policies/container_registry.md
         - Database: policies/database.md
+        - HCL Static Analysis: policies/hcl.md
         - Kubernetes: policies/kubernetes.md
         - Load Balancer: policies/loadbalancer.md
         - Network: policies/network.md
         - Security: policies/security.md
         - Storage: policies/storage.md
         - Virtual Machine: policies/virtual_machine.md
+  - Contributing:
+    - Rule-as-Code Guide: rule-as-code.md
 
 # Configurações extras
 extra:
