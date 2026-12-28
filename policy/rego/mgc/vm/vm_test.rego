@@ -134,3 +134,88 @@ test_vm_003_fail_snapshot_vm_without_ssh_key if {
 	some msg in msgs
 	contains(msg, "[MGC.VM.003][MEDIUM]")
 }
+
+test_vm_001_pass_no_cross_module_collision_and_no_duplicate_findings if {
+	# module.safe is active (allocate_public_ipv4 = false); module.disabled has count = 0
+	# with allocate_public_ipv4 = true and same local address -> must NOT trigger false positive.
+	safe_msgs := deny with input as {
+		"resource_changes": [{
+			"address": "module.safe.mgc_virtual_machine_instances.app[0]",
+			"type": "mgc_virtual_machine_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"image": "cloud-ubuntu-24.04 LTS",
+					"allocate_public_ipv4": null,
+					"creation_security_groups": ["sg-1"],
+					"ssh_key_name": "my-key",
+				},
+			},
+		}],
+		"configuration": {"root_module": {"module_calls": {
+			"safe": {"module": {"resources": [{
+				"address": "mgc_virtual_machine_instances.app",
+				"type": "mgc_virtual_machine_instances",
+				"expressions": {"allocate_public_ipv4": {"constant_value": false}},
+			}]}},
+			"disabled": {"module": {"resources": [{
+				"address": "mgc_virtual_machine_instances.app",
+				"type": "mgc_virtual_machine_instances",
+				"expressions": {"allocate_public_ipv4": {"constant_value": true}},
+			}]}},
+		}}},
+	}
+	count(safe_msgs) == 0
+
+	# Active child module with allocate_public_ipv4 = true in both after and configuration -> exactly 1 alert.
+	dup_msgs := deny with input as {
+		"resource_changes": [{
+			"address": "module.web.mgc_virtual_machine_instances.app[0]",
+			"type": "mgc_virtual_machine_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"image": "cloud-ubuntu-24.04 LTS",
+					"allocate_public_ipv4": true,
+					"creation_security_groups": ["sg-1"],
+					"ssh_key_name": "my-key",
+				},
+			},
+		}],
+		"configuration": {"root_module": {"module_calls": {
+			"web": {"module": {"resources": [{
+				"address": "mgc_virtual_machine_instances.app",
+				"type": "mgc_virtual_machine_instances",
+				"expressions": {"allocate_public_ipv4": {"constant_value": true}},
+			}]}},
+		}}},
+	}
+	count(dup_msgs) == 1
+
+	# Active child module with write-only null in after and constant_value = true in configuration -> detected with full address.
+	wo_msgs := deny with input as {
+		"resource_changes": [{
+			"address": "module.web.mgc_virtual_machine_instances.app[0]",
+			"type": "mgc_virtual_machine_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"image": "cloud-ubuntu-24.04 LTS",
+					"allocate_public_ipv4": null,
+					"creation_security_groups": ["sg-1"],
+					"ssh_key_name": "my-key",
+				},
+			},
+		}],
+		"configuration": {"root_module": {"module_calls": {
+			"web": {"module": {"resources": [{
+				"address": "mgc_virtual_machine_instances.app",
+				"type": "mgc_virtual_machine_instances",
+				"expressions": {"allocate_public_ipv4": {"constant_value": true}},
+			}]}},
+		}}},
+	}
+	count(wo_msgs) == 1
+	some m in wo_msgs
+	contains(m, "module.web.mgc_virtual_machine_instances.app[0]")
+}
