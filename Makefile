@@ -188,11 +188,17 @@ validate-hcl: opa-check ## Validate static HCL examples using Conftest hcl2 pars
 	@$(CONFTEST) test --parser hcl2 --fail-on-warn --policy $(HCL_POLICY_DIR)/ examples/hcl-compliant/main.tf
 	@echo ""
 	@echo "==> [2/2] Validating HCL non-compliant example (expecting violations)..."
-	@if $(CONFTEST) test --parser hcl2 --policy $(HCL_POLICY_DIR)/ examples/hcl-non-compliant/main.tf; then \
+	@$(CONFTEST) parse --parser hcl2 examples/hcl-non-compliant/main.tf >/dev/null
+	@out=$$($(CONFTEST) test --parser hcl2 --policy $(HCL_POLICY_DIR)/ examples/hcl-non-compliant/main.tf 2>&1); \
+	rc=$$?; \
+	echo "$$out"; \
+	if [ $$rc -eq 0 ]; then \
 		echo "ERROR: Expected violations in examples/hcl-non-compliant/main.tf, but got 0!"; exit 1; \
-	else \
-		echo "OK: HCL non-compliant example triggered policy violations as expected."; \
-	fi
+	fi; \
+	for id in MGC.VAR.001 MGC.VAR.002 MGC.VAR.003 MGC.SEC.006 MGC.SEC.007; do \
+		echo "$$out" | grep -q "\[$$id\]" || { echo "ERROR: Expected policy $$id to trigger on examples/hcl-non-compliant/main.tf!"; exit 1; }; \
+	done; \
+	echo "OK: HCL non-compliant example triggered all expected Layer 2 policies."
 
 .PHONY: examples-clean
 examples-clean: ## Clean Terraform artifacts from examples/ directories

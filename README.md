@@ -137,6 +137,9 @@ make validate-examples
 # Generate real Terraform plans and validate terraform-magalu-cloud org module examples
 make validate-modules-examples
 
+# Validate static HCL2 examples (Layer 2 — MGC.VAR.* and MGC.SEC.006-007)
+make validate-hcl
+
 # Validate any Terraform plan JSON against all policies
 make validate-plan PLAN=path/to/tfplan.json
 ```
