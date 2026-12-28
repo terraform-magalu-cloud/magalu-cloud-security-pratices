@@ -17,9 +17,15 @@ sec006_is_credential_name(name) if {
 	not regex.match(`_(name|id|ids|arn|path|ttl|length|enabled|count|rotation_days|version)$`, n)
 }
 
+sec006_var_configs(raw) := [raw] if {
+	is_object(raw)
+} else := [cfg | some cfg in raw; is_object(cfg)] if {
+	is_array(raw)
+} else := []
+
 warn contains msg if {
-	some var_name, var_cfg in input.variable
-	is_object(var_cfg)
+	some var_name, raw_cfg in input.variable
+	var_cfg := sec006_var_configs(raw_cfg)[_]
 	sec006_is_credential_name(var_name)
 	object.get(var_cfg, "ephemeral", false) != true
 

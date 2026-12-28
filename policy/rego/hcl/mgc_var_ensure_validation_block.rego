@@ -27,9 +27,15 @@ var001_has_validation(var_cfg) if {
 	count(v) > 0
 }
 
+var001_var_configs(raw) := [raw] if {
+	is_object(raw)
+} else := [cfg | some cfg in raw; is_object(cfg)] if {
+	is_array(raw)
+} else := []
+
 deny contains msg if {
-	some var_name, var_cfg in input.variable
-	is_object(var_cfg)
+	some var_name, raw_cfg in input.variable
+	var_cfg := var001_var_configs(raw_cfg)[_]
 	var001_is_critical_name(var_name)
 	not var001_has_validation(var_cfg)
 

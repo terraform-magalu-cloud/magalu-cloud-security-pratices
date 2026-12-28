@@ -21,17 +21,23 @@ var003_missing_description(cfg) if {
 	trim_space(d) == ""
 }
 
+var003_block_configs(raw) := [raw] if {
+	is_object(raw)
+} else := [cfg | some cfg in raw; is_object(cfg)] if {
+	is_array(raw)
+} else := []
+
 deny contains msg if {
-	some var_name, var_cfg in input.variable
-	is_object(var_cfg)
+	some var_name, raw_cfg in input.variable
+	var_cfg := var003_block_configs(raw_cfg)[_]
 	var003_missing_description(var_cfg)
 
 	msg := sprintf("[MGC.VAR.003][LOW] Variable '%s' does not define a 'description'.", [var_name])
 }
 
 deny contains msg if {
-	some out_name, out_cfg in input.output
-	is_object(out_cfg)
+	some out_name, raw_cfg in input.output
+	out_cfg := var003_block_configs(raw_cfg)[_]
 	var003_missing_description(out_cfg)
 
 	msg := sprintf("[MGC.VAR.003][LOW] Output '%s' does not define a 'description'.", [out_name])

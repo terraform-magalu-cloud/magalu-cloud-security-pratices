@@ -10,9 +10,15 @@ __rego_metadata__ contains {
 	"category": "HCL Static Analysis",
 }
 
+var002_var_configs(raw) := [raw] if {
+	is_object(raw)
+} else := [cfg | some cfg in raw; is_object(cfg)] if {
+	is_array(raw)
+} else := []
+
 deny contains msg if {
-	some var_name, var_cfg in input.variable
-	is_object(var_cfg)
+	some var_name, raw_cfg in input.variable
+	var_cfg := var002_var_configs(raw_cfg)[_]
 	t := object.get(var_cfg, "type", null)
 	not is_string(t)
 
@@ -20,8 +26,8 @@ deny contains msg if {
 }
 
 deny contains msg if {
-	some var_name, var_cfg in input.variable
-	is_object(var_cfg)
+	some var_name, raw_cfg in input.variable
+	var_cfg := var002_var_configs(raw_cfg)[_]
 	t := object.get(var_cfg, "type", null)
 	is_string(t)
 	trim_space(t) == ""
