@@ -164,3 +164,55 @@ test_storage_008_fail_no_versioning if {
 	some msg in msgs
 	contains(msg, "[MGC.STORAGE.008][MEDIUM]")
 }
+
+test_storage_006_007_fail_single_statement_wildcards_and_cors_array if {
+	msgs := deny with input as {"resource_changes": [
+		{
+			"address": "mgc_object_storage_buckets.single_stmt_read",
+			"type": "mgc_object_storage_buckets",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"versioning": true,
+					"lock": true,
+					"policy": "{\"Version\":\"2012-10-17\",\"Statement\":{\"Effect\":\"Allow\",\"Principal\":[\"*\"],\"Action\":\"s3:GetObjectVersion\",\"Resource\":\"b/*\"}}",
+				},
+			},
+		},
+		{
+			"address": "mgc_object_storage_buckets.wildcard_write",
+			"type": "mgc_object_storage_buckets",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"versioning": true,
+					"lock": true,
+					"policy": "{\"Version\":\"2012-10-17\",\"Statement\":{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"arn:aws:iam::*:root\"]},\"Action\":[\"s3:PutBucketPolicy\",\"s3:ListBucketVersions\"],\"Resource\":\"b/*\"}}",
+				},
+			},
+		},
+		{
+			"address": "mgc_object_storage_buckets.cors_array",
+			"type": "mgc_object_storage_buckets",
+			"change": {
+				"actions": ["create"],
+				"after": {
+					"versioning": true,
+					"lock": true,
+					"cors": [
+						{"allowed_origins": ["https://app.example.com"], "allowed_methods": ["PUT"]},
+						{"allowed_origins": ["*"], "allowed_methods": ["delete"]},
+					],
+				},
+			},
+		},
+	]}
+	some m1 in msgs
+	contains(m1, "[MGC.STORAGE.006][CRITICAL] Object Storage Bucket 'mgc_object_storage_buckets.single_stmt_read'")
+	some m2 in msgs
+	contains(m2, "[MGC.STORAGE.007][CRITICAL] Object Storage Bucket 'mgc_object_storage_buckets.wildcard_write'")
+	some m3 in msgs
+	contains(m3, "[MGC.STORAGE.006][CRITICAL] Object Storage Bucket 'mgc_object_storage_buckets.wildcard_write'")
+	some m4 in msgs
+	contains(m4, "[MGC.STORAGE.007][CRITICAL] Object Storage Bucket 'mgc_object_storage_buckets.cors_array'")
+}

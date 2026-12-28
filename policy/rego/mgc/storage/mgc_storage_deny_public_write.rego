@@ -33,15 +33,15 @@ deny contains msg if {
 
 	is_string(config.policy)
 	policy_doc := json.unmarshal(config.policy)
-	stmt := policy_doc.Statement[_]
+	stmt := storage007_statements(policy_doc)[_]
+	is_string(stmt.Effect)
 	lower(stmt.Effect) == "allow"
 
-	principal := stmt.Principal
-	is_public_principal_write(principal)
+	storage007_is_public_principal(stmt.Principal)
 
-	actions := normalize_actions_write(stmt.Action)
+	actions := storage007_normalize_actions(stmt.Action)
 	action := actions[_]
-	lower(action) in {"*", "s3:*", "s3:put*", "s3:putobject", "s3:delete*", "s3:deleteobject"}
+	storage007_is_write_action(action)
 
 	msg := sprintf("[MGC.STORAGE.007][CRITICAL] Object Storage Bucket '%s' allows public write access via bucket 'policy' (action '%s' for Principal '*').", [resource_change.address, action])
 }
@@ -54,32 +54,76 @@ deny contains msg if {
 	config := resource_change.change.after
 	is_object(config)
 
-	is_object(config.cors)
-	config.cors.allowed_origins[_] == "*"
-	method := config.cors.allowed_methods[_]
-	upper(method) in {"PUT", "POST", "DELETE"}
+	cors_rule := storage007_cors_rules(object.get(config, "cors", null))[_]
+	cors_rule.allowed_origins[_] == "*"
+	method := cors_rule.allowed_methods[_]
+	is_string(method)
+	upper(trim_space(method)) in {"PUT", "POST", "DELETE"}
 
 	msg := sprintf("[MGC.STORAGE.007][CRITICAL] Object Storage Bucket '%s' allows public write CORS method '%s' from origin '*'.", [resource_change.address, method])
 }
 
-is_public_principal_write(p) if {
-	p == "*"
+storage007_statements(doc) := [doc.Statement] if {
+	is_object(doc.Statement)
+} else := [s | some s in doc.Statement; is_object(s)] if {
+	is_array(doc.Statement)
+} else := []
+
+storage007_cors_rules(cors) := [cors] if {
+	is_object(cors)
+} else := [r | some r in cors; is_object(r)] if {
+	is_array(cors)
+} else := []
+
+storage007_is_public_aws_principal(v) if {
+	is_string(v)
+	lower(trim_space(v)) in {"*", "arn:aws:iam::*:root"}
 }
 
-is_public_principal_write(p) if {
+storage007_is_public_aws_principal(v) if {
+	is_array(v)
+	some item in v
+	is_string(item)
+	lower(trim_space(item)) in {"*", "arn:aws:iam::*:root"}
+}
+
+storage007_is_public_principal(p) if {
+	is_string(p)
+	trim_space(p) == "*"
+}
+
+storage007_is_public_principal(p) if {
+	is_array(p)
+	some item in p
+	is_string(item)
+	trim_space(item) == "*"
+}
+
+storage007_is_public_principal(p) if {
 	is_object(p)
-	p.AWS == "*"
+	storage007_is_public_aws_principal(object.get(p, "AWS", null))
 }
 
-is_public_principal_write(p) if {
-	is_object(p)
-	p.AWS[_] == "*"
-}
-
-normalize_actions_write(a) := [a] if {
+storage007_normalize_actions(a) := [a] if {
 	is_string(a)
+} else := a if {
+	is_array(a)
+} else := []
+
+storage007_is_write_action(action) if {
+	is_string(action)
+	a := lower(trim_space(action))
+	a in {"*", "s3:*", "s3:abortmultipartupload", "s3:restoreobject"}
 }
 
-normalize_actions_write(a) := a if {
-	is_array(a)
+storage007_is_write_action(action) if {
+	is_string(action)
+	a := lower(trim_space(action))
+	startswith(a, "s3:put")
+}
+
+storage007_is_write_action(action) if {
+	is_string(action)
+	a := lower(trim_space(action))
+	startswith(a, "s3:delete")
 }

@@ -45,37 +45,74 @@ deny contains msg if {
 
 	is_string(config.policy)
 	policy_doc := json.unmarshal(config.policy)
-	stmt := policy_doc.Statement[_]
+	stmt := storage006_statements(policy_doc)[_]
+	is_string(stmt.Effect)
 	lower(stmt.Effect) == "allow"
 
-	principal := stmt.Principal
-	is_public_principal_read(principal)
+	storage006_is_public_principal(stmt.Principal)
 
-	actions := normalize_actions_read(stmt.Action)
+	actions := storage006_normalize_actions(stmt.Action)
 	action := actions[_]
-	lower(action) in {"*", "s3:*", "s3:get*", "s3:getobject", "s3:list*", "s3:listbucket"}
+	storage006_is_read_action(action)
 
 	msg := sprintf("[MGC.STORAGE.006][CRITICAL] Object Storage Bucket '%s' allows public read access via bucket 'policy' (action '%s' for Principal '*').", [resource_change.address, action])
 }
 
-is_public_principal_read(p) if {
-	p == "*"
+storage006_statements(doc) := [doc.Statement] if {
+	is_object(doc.Statement)
+} else := [s | some s in doc.Statement; is_object(s)] if {
+	is_array(doc.Statement)
+} else := []
+
+storage006_is_public_aws_principal(v) if {
+	is_string(v)
+	lower(trim_space(v)) in {"*", "arn:aws:iam::*:root"}
 }
 
-is_public_principal_read(p) if {
+storage006_is_public_aws_principal(v) if {
+	is_array(v)
+	some item in v
+	is_string(item)
+	lower(trim_space(item)) in {"*", "arn:aws:iam::*:root"}
+}
+
+storage006_is_public_principal(p) if {
+	is_string(p)
+	trim_space(p) == "*"
+}
+
+storage006_is_public_principal(p) if {
+	is_array(p)
+	some item in p
+	is_string(item)
+	trim_space(item) == "*"
+}
+
+storage006_is_public_principal(p) if {
 	is_object(p)
-	p.AWS == "*"
+	storage006_is_public_aws_principal(object.get(p, "AWS", null))
 }
 
-is_public_principal_read(p) if {
-	is_object(p)
-	p.AWS[_] == "*"
-}
-
-normalize_actions_read(a) := [a] if {
+storage006_normalize_actions(a) := [a] if {
 	is_string(a)
+} else := a if {
+	is_array(a)
+} else := []
+
+storage006_is_read_action(action) if {
+	is_string(action)
+	a := lower(trim_space(action))
+	a in {"*", "s3:*"}
 }
 
-normalize_actions_read(a) := a if {
-	is_array(a)
+storage006_is_read_action(action) if {
+	is_string(action)
+	a := lower(trim_space(action))
+	startswith(a, "s3:get")
+}
+
+storage006_is_read_action(action) if {
+	is_string(action)
+	a := lower(trim_space(action))
+	startswith(a, "s3:list")
 }
