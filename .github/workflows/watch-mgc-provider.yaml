@@ -2,8 +2,8 @@ name: Watch MagaluCloud Terraform Provider Releases
 
 on:
   schedule:
-    # Runs once a week on Fridays at 12:00 UTC (09:00 BRT)
-    - cron: '0 12 * * 5'
+    # Runs twice a week: Wednesdays and Fridays at 23:50 UTC-3 (BRT) -> Thursdays and Saturdays at 02:50 UTC
+    - cron: '50 2 * * 4,6'
   workflow_dispatch:
     inputs:
       dry_run:

@@ -136,7 +136,7 @@ Qualquer upgrade de versão de **Conftest**, **OPA** ou **Terraform** deve segui
 ## 6. Ciclo de Vida com o Provider `MagaluCloud/terraform-provider-mgc` e Módulos da Organização
 
 ### 6.1 Monitoramento do Provider (`watch-mgc-provider.yaml`)
-O workflow [.github/workflows/watch-mgc-provider.yaml](.github/workflows/watch-mgc-provider.yaml) executa semanalmente (sextas-feiras às 12:00 UTC) e sob demanda (`workflow_dispatch`):
+O workflow [.github/workflows/watch-mgc-provider.yaml](.github/workflows/watch-mgc-provider.yaml) executa duas vezes por semana — quartas e sextas-feiras às 23:50 UTC-3 (quintas e sábados às 02:50 UTC, `cron: '50 2 * * 4,6'`) — e sob demanda (`workflow_dispatch`):
 1. Detecta novas releases estáveis SemVer em `MagaluCloud/terraform-provider-mgc` e confirma disponibilidade no Terraform Registry.
 2. Executa pré-validação automática (`make validate-examples` e `make validate-modules-examples`) contra a nova versão.
 3. Abre uma Issue idempotente (`provider-update`, `validation`) com o resultado do pré-check e o checklist técnico.
