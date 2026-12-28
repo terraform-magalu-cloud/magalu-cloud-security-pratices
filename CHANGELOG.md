@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 
 ## [0.5.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.4.0...v0.5.0) (2026-12-28)
 
+
+### Features
+
+* add 75% test coverage threshold and improve HCL validation checks ([eb08c46](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/eb08c46d6d263be75d8fd846dbfcda74f14a46f8))
+* add individual HCL2 test cases to Makefile validation and update documentation ([c96a71d](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/c96a71dd7454ee7839e4ec2df4af71519ebeb15b))
+* **ci:** add weekly workflow to detect new MagaluCloud/mgc stable releases and open validation issues ([7975df4](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/7975df4032c34531340503c9ac0b478dac9f4f75))
+* new policys to validate security and best pratices ([ff9bcc2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/ff9bcc240f4fc8fb0062a53e672e6435983fdf35))
+* release v0.5.0 with HCL static analysis policies and documentation updates ([eacc78d](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/eacc78d3e210435a7047b76d4c275fa70bcb8d69))
+* release v0.5.0 with Layer 2 HCL static analysis policies and automation ([cccd81e](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/cccd81ed733caf8924208147713d40e2df74dc85))
+
+
+### Bug Fixes
+
+* **ci:** enforce least-privilege permissions in pr-validate and restore semantic-release CI guard ([179ccfd](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/179ccfd117153c1907a3170b204f68a15dce830a))
+* **ci:** expand secret redaction patterns in gemini-code-assist workflow ([f26e042](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/f26e042941bcadc05a102f36abef06f0ab1bb476))
+* **compat:** support array-wrapped HCL2 blocks in Conftest v0.71.1 ([ff509ce](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/ff509ce8aff9c5d3f19023ebb3163251b1c3c5e1))
+* **docs:** replace non-greedy regex with string-aware brace parser in generate_docs.py ([59c88a8](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/59c88a8827d71e49ca6c5dd82328c8792b81c157))
+* **hcl:** add recursive inspection and refine secret detection in MGC.SEC.007 ([2f317f0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/2f317f0eec6e336308df2c7a4248fe61fe41c6b0))
+* **hcl:** enforce token-bounded critical variable matching and structural validation checks in MGC.VAR.001 ([215a347](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/215a34767b77decd097c939eed067ddbe5ed658f))
+* **hcl:** harden input contract, improve block path messages, and align enforcement in MGC.VAR.003 ([31b5507](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/31b550762ca1ab404326cc824d3758e6b2ead54f))
+* **hcl:** harden type contract checks, add advisory warn for any, and align enforcement in MGC.VAR.002 ([e157f3d](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/e157f3dfeccbefd4bccace5cb226e105981c3023))
+* **hcl:** separate sensitive/ephemeral checks and add version/context guards in MGC.SEC.006 ([e2ca728](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/e2ca728a626717dc205735738f44f781717d2757))
+* **network:** normalize direction and protocol case-insensitively across security group policies ([565f008](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/565f008d54d05464a017a102eb2f9e64c490ed2c))
+* **security:** handle multiline Base64 in MGC.SEC.004 and adopt token-bounded matching in MGC.SEC.001-003 ([5827d14](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/5827d149cdf3f46b797074288148a6d2ba1fca61))
+* **storage:** prevent public bucket policy bypasses for single Statement and wildcard S3 actions ([1b12ba3](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/1b12ba3f843f7dd41f94a3cd4b6a3ec8d25533e4))
+* **vm,k8s:** match exact module paths in write-only fallbacks and prevent duplicate findings ([13d98b9](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/13d98b940f6607c20a9e3dfa8c3d66a52274560e))
+
+## [0.5.0](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/compare/v0.4.0...v0.5.0) (2026-12-28)
+
 ### Features
 
 * **Layer 2 — HCL Static Analysis (`policy/rego/hcl/`, `MGC.VAR.001` – `MGC.VAR.003`, `MGC.SEC.006` – `MGC.SEC.007`):** Add 5 static HCL2 policies evaluated directly on `*.tf` files via `conftest test --parser hcl2`, expanding total coverage to **65 policies across 9 domains** ([ff9bcc2](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/commit/ff9bcc240f4fc8fb0062a53e672e6435983fdf35)):
