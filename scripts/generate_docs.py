@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 from collections import defaultdict
 
 POLICY_ROOTS = ["policy/rego/mgc", "policy/rego/hcl"]
@@ -27,25 +28,53 @@ CATEGORY_CONFIG = {
 }
 
 
-def parse_rego_metadata(file_path):
-    """Parses a .rego file to extract the __rego_metadata__ block."""
-    try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            content = f.read()
-        metadata_match = re.search(
-            r"__rego_metadata__\s*(?::=|contains)\s*(\{.*?\})", content, re.DOTALL
-        )
-        if not metadata_match:
-            return None
-
-        metadata_str = metadata_match.group(1).replace(";", ",")
-        metadata_str = re.sub(r",\s*([}\]])", r"\1", metadata_str)
-        metadata_dict = json.loads(metadata_str)
-        metadata_dict["filepath"] = file_path.replace("\\", "/")
-        return metadata_dict
-    except Exception as e:
-        print(f"Error parsing metadata from {file_path}: {e}")
+def extract_metadata_object(content: str) -> str | None:
+    """Extracts the balanced {...} object following __rego_metadata__, ignoring braces inside strings."""
+    match = re.search(r"__rego_metadata__\s*(?::=|contains)\s*\{", content)
+    if not match:
         return None
+
+    start = match.end() - 1
+    depth = 0
+    in_string = False
+    escaped = False
+
+    for idx in range(start, len(content)):
+        ch = content[idx]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+
+        if ch == '"':
+            in_string = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return content[start : idx + 1]
+
+    raise ValueError("Unbalanced braces in __rego_metadata__ block")
+
+
+def parse_rego_metadata(file_path: str) -> dict | None:
+    """Parses a .rego file to extract the __rego_metadata__ block."""
+    with open(file_path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    raw_obj = extract_metadata_object(content)
+    if raw_obj is None:
+        return None
+
+    metadata_str = re.sub(r",\s*([}\]])", r"\1", raw_obj)
+    metadata_dict = json.loads(metadata_str)
+    metadata_dict["filepath"] = file_path.replace("\\", "/")
+    return metadata_dict
 
 
 def generate_policy_markdown(policy_data):
@@ -84,16 +113,26 @@ def main():
         os.makedirs(DOCS_OUTPUT_DIR)
 
     all_policies = []
+    errors = []
     for policy_root in POLICY_ROOTS:
         if not os.path.exists(policy_root):
             continue
         for root, _, files in os.walk(policy_root):
-            for file in files:
+            for file in sorted(files):
                 if file.endswith(".rego") and not file.endswith("_test.rego"):
                     file_path = os.path.join(root, file)
-                    metadata = parse_rego_metadata(file_path)
+                    try:
+                        metadata = parse_rego_metadata(file_path)
+                    except Exception as exc:
+                        errors.append(f"{file_path}: {exc}")
+                        continue
                     if metadata:
                         all_policies.append(metadata)
+
+    if errors:
+        for err in errors:
+            print(f"ERROR parsing metadata from {err}", file=sys.stderr)
+        sys.exit(1)
 
     policies_by_category = defaultdict(list)
     for policy in sorted(all_policies, key=lambda p: p.get("id", "")):
