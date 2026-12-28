@@ -68,6 +68,8 @@ nav:
         - Security: policies/security.md
         - Storage: policies/storage.md
         - Virtual Machine: policies/virtual_machine.md
+  - Contributing:
+    - Rule-as-Code Guide: rule-as-code.md
 
 # Configurações extras
 extra:

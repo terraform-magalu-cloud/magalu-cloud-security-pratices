@@ -10,7 +10,7 @@ All policies are written in **Rego**, the policy language for the Open Policy Ag
     The official Magalu Cloud documentation provides essential guidance on securing your cloud environment. This project takes that guidance a step further by providing the **code** to automatically check for compliance, bridging the gap between documentation and implementation.
 
 !!! info "Community Driven"
-    This is an open-source project, and contributions are welcome! Please see the `CONTRIBUTING.md` file in our [GitHub repository](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices) for details on how to contribute.
+    This is an open-source project, and contributions are welcome! Read the **[Rule-as-Code Guide](rule-as-code.md)** for engineering, testing, commit, and security standards, or see `CONTRIBUTING.md` in our [GitHub repository](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices).
 
 ---
 
