@@ -11,10 +11,11 @@ __rego_metadata__ contains {
 }
 
 sec001_is_sensitive_name(name) if {
-	n := lower(name)
-	regex.match(`(password|passwd|secret|token|api_key|private_key|access_key|client_secret|credential|dsn|conn_str)`, n)
-	not regex.match(`^(enable|disable|create|fetch|use|allow|skip|include|exclude|has|is|should|auto|manage|rotate|generate)_`, n)
-	not regex.match(`_(name|id|ids|arn|path|ttl|length|enabled|count|rotation_days|version)$`, n)
+	is_string(name)
+	n := lower(trim_space(name))
+	regex.match(`(^|[_-])(password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|client[_-]?secret|key[_-]?pair[_-]?secret|credential|credentials|dsn|conn[_-]?str)([_-]|$)`, n)
+	not regex.match(`^(enable|disable|create|fetch|use|allow|skip|include|exclude|has|is|should|auto|manage|rotate|generate|require|enforce|validate|check)[_-]`, n)
+	not regex.match(`[_-](name|names|id|ids|arn|arns|path|paths|ttl|length|min[_-]?length|max[_-]?length|enabled|disabled|count|rotation[_-]?days|version|versions|ref|refs|key[_-]?id|type|format|policy|policies)$`, n)
 }
 
 deny contains msg if {

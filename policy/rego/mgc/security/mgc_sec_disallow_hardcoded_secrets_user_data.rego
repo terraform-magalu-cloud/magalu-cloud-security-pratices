@@ -10,7 +10,7 @@ __rego_metadata__ contains {
 	"category": "Security",
 }
 
-sec004_secret_regex := `(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z\-_]{30,}|AKIA[0-9A-Z]{16}|(?i)(password|passwd|api_key|secret|token)\s*[:=]\s*["']?[A-Za-z0-9_\-\.!@#$%^&*]{8,})`
+sec004_secret_regex := `(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9\-_]{20,}|AIza[0-9A-Za-z\-_]{30,}|xox[baprs]-[0-9A-Za-z\-]{10,}|(sk|rk)_live_[0-9A-Za-z]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|(postgres|postgresql|mysql|mariadb|mongodb(\+srv)?|redis|rediss|amqp|amqps)://[^/\s:@$]*:[^/\s@$]{4,}@|AKIA[0-9A-Z]{16}|(?i)(password|passwd|api_key|secret|token)\s*[:=]\s*["']?[A-Za-z0-9_\-\.!@#$%^&*]{8,})`
 
 sec004_has_secret(raw) if {
 	is_string(raw)
@@ -19,8 +19,10 @@ sec004_has_secret(raw) if {
 
 sec004_has_secret(raw) if {
 	is_string(raw)
-	base64.is_valid(raw)
-	decoded := base64.decode(raw)
+	cleaned := regex.replace(raw, `\s+`, "")
+	cleaned != ""
+	base64.is_valid(cleaned)
+	decoded := base64.decode(cleaned)
 	regex.match(sec004_secret_regex, decoded)
 }
 
