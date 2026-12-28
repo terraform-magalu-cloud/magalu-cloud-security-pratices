@@ -57,7 +57,7 @@ You can use these policies to test your local Terraform plans in a few simple st
     conftest test --policy /path/to/magalu-cloud-security-pratices/policy/rego/mgc/ tfplan.json
 
     # Layer 2: Static HCL2 analysis directly on .tf files in the current directory (5 policies)
-    # Note: MGC.SEC.006 emits a warning; add --fail-on-warn to enforce it as blocking in CI
+    # Note: LOW policies (MGC.SEC.006, MGC.VAR.002, MGC.VAR.003) emit warnings; add --fail-on-warn to enforce as blocking in CI
     conftest test --parser hcl2 --policy /path/to/magalu-cloud-security-pratices/policy/rego/hcl/ *.tf
     ```
 
@@ -122,6 +122,18 @@ jobs:
 | Security (Sensitive Data) | `MGC.SEC.001` – `MGC.SEC.005` | Plan JSON | 5 |
 | Storage (Object & Block) | `MGC.STORAGE.001` – `MGC.STORAGE.010` | Plan JSON | 10 |
 | Virtual Machine | `MGC.VM.001` – `MGC.VM.005` | Plan JSON | 5 |
+
+### Layer 2 (HCL Static Analysis) Enforcement & Secret Scanning
+
+Layer 2 policies (`policy/rego/hcl/`) follow a severity-aligned enforcement model in Conftest:
+
+| Severity | Conftest Rule | Policies | CI Behavior |
+| --- | --- | --- | --- |
+| `CRITICAL` | `deny` | `MGC.SEC.007` | Always blocking |
+| `MEDIUM` | `deny` | `MGC.VAR.001` | Always blocking |
+| `LOW` | `warn` | `MGC.SEC.006`, `MGC.VAR.002`, `MGC.VAR.003` (and `MGC.SEC.007` identifier advisories) | Advisory by default; blocking with `--fail-on-warn` |
+
+> **Complementary Secret Scanning:** `MGC.SEC.007` provides fast static HCL guardrails (recursive inspection of `locals` and sensitive `provider "mgc"` attributes), but regex/key-based checks cannot replace full entropy and git-history secret detection. Run dedicated secret scanners such as **Gitleaks** or **TruffleHog** alongside Conftest in CI/CD.
 
 ## Local Validation with Makefile
 

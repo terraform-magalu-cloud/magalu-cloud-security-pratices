@@ -31,7 +31,7 @@ Recursively detects hardcoded literal credentials, API keys, tokens, credential 
 **Category:** `HCL Static Analysis`
 
 **Description:**
-Detects Terraform variables whose names represent critical configuration inputs (CIDRs, regions, availability zones, ports, environments, roles, protocols, engines, retention) that do not define a 'validation' block.
+Detects Terraform variables classified as critical configuration inputs (CIDRs, regions, availability zones, ports, environments, roles, protocols, visibility, engines, retention) using token-bounded matching that omit a 'validation' block or define one with missing/invalid 'condition' or 'error_message'. Verifies structural presence only and does not assert semantic effectiveness of the condition expression.
 
 **Source Code:** [mgc_var_ensure_validation_block.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/hcl/mgc_var_ensure_validation_block.rego)
 ---
@@ -43,7 +43,7 @@ Detects Terraform variables whose names represent critical configuration inputs 
 **Category:** `HCL Static Analysis`
 
 **Description:**
-Detects Terraform 'variable' blocks that omit an explicit 'type' constraint, which can lead to unintended type coercion or misconfiguration.
+Detects Terraform 'variable' blocks that omit an explicit 'type' constraint (or leave it empty/invalid) and emits an independent advisory warning when the generic 'any' type is used. Compatible with primitive, collection (list, map, set), structural (object, tuple), and 'any' Terraform type expressions.
 
 **Source Code:** [mgc_var_ensure_explicit_type.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/hcl/mgc_var_ensure_explicit_type.rego)
 ---
@@ -55,7 +55,7 @@ Detects Terraform 'variable' blocks that omit an explicit 'type' constraint, whi
 **Category:** `HCL Static Analysis`
 
 **Description:**
-Detects Terraform 'variable' and 'output' blocks that do not define a non-empty 'description' for documentation and governance.
+Detects Terraform 'variable' and 'output' blocks whose 'description' attribute is missing, non-string, empty, or whitespace-only. Validates structural presence only without subjective semantic evaluation.
 
 **Source Code:** [mgc_var_ensure_description.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/hcl/mgc_var_ensure_description.rego)
 ---
