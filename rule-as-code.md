@@ -133,8 +133,9 @@ Qualquer upgrade de versão de **Conftest**, **OPA** ou **Terraform** deve segui
 
 ---
 
-## 6. Ciclo de Vida com o Provider `MagaluCloud/terraform-provider-mgc`
+## 6. Ciclo de Vida com o Provider `MagaluCloud/terraform-provider-mgc` e Módulos da Organização
 
+### 6.1 Monitoramento do Provider (`watch-mgc-provider.yaml`)
 O workflow [.github/workflows/watch-mgc-provider.yaml](.github/workflows/watch-mgc-provider.yaml) executa semanalmente (sextas-feiras às 12:00 UTC) e sob demanda (`workflow_dispatch`):
 1. Detecta novas releases estáveis SemVer em `MagaluCloud/terraform-provider-mgc` e confirma disponibilidade no Terraform Registry.
 2. Executa pré-validação automática (`make validate-examples` e `make validate-modules-examples`) contra a nova versão.
@@ -145,18 +146,54 @@ Ao tratar uma Issue de `provider-update`:
 - Rodar `make validate-examples`, `make validate-modules-examples` e `make test`.
 - Atualizar `examples/*/versions.tf`, policies afetadas, testes e documentação.
 
+### 6.2 Alinhamento com os Padrões dos Módulos `terraform-magalu-cloud`
+Em consonância com [terraform-magalu-cloud/how-can-help](https://github.com/terraform-magalu-cloud/how-can-help), [Terraform Best Practices](https://www.terraform-best-practices.com/) e [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+- **Ferramentas do ecossistema da organização:** além de `opa` e `conftest`, contribuintes que mantêm exemplos e módulos devem utilizar `terraform`, `pre-commit`, `tflint` e `terraform-docs`.
+- **Variável `create` (`count = var.create ? 1 : 0`) e `count`/`for_each`:** módulos da organização utilizam `create` e indexação dinâmica (`[0]`, `["key"]`). Todas as policies da Camada 1 devem tolerar `count = 0` (`resource_changes` vazio mesmo com recurso declarado em `input.configuration`) e normalizar índices `\[[^\]]+\]` sem causar falsos positivos a terceiros.
+- **Ciclo de vida completo (`create`, `update`, `delete`) e compatibilidade de inputs:** policies devem ignorar operações puras de destruição (`actions != ["delete"]`), não introduzir breaking changes silenciosas em regras existentes e validar todos os exemplos reais (`examples/compliant`, `examples/modules-compliant`, `examples/modules-non-compliant`).
+- **Validação de variáveis críticas (`validation {}`):** prática encorajada nos módulos da organização e garantida estruturalmente pela `MGC.VAR.001`.
+- **Compatibilidade com `type = any` nos módulos da organização:** módulos `terraform-magalu-cloud` frequentemente preferem `type = any` em vez de `object(...)` rígido para flexibilidade de entradas. Portanto, a `MGC.VAR.002` **deve sempre aceitar `any` como tipo válido** (emitindo no máximo `warn` consultivo não-bloqueante, nunca `deny`).
+- **Exemplos sempre funcionais:** toda alteração deve preservar exemplos Terraform executáveis e validados pelo CI.
+
 ---
 
-## 7. Documentação, Versionamento e Releases
+## 7. Documentação, Padrão de Commits e Releases
 
+### 7.1 Padrão de Commits por Tipo de Mudança e Tipo de Arquivo (Conventional Commits v1.0.0)
+O repositório utiliza **Conventional Commits** (`<tipo>(<escopo opcional>): <descrição>`) para validação de PRs ([pr-validate.yaml](.github/workflows/pr-validate.yaml)) e automação de releases via `semantic-release` ([.releaserc.json](.releaserc.json)).
+
+**Regra de título de Pull Request (`pr-validate.yaml`):**
+- Tipos permitidos no título do PR: `feat`, `fix`, `docs`, `ci`, `chore`, `refactor`, `test`.
+- A descrição (`subject`) no **título do PR** deve iniciar com **letra maiúscula** (`^[A-Z].+$`), ex.: `feat(hcl): Add recursive secret inspection to MGC.SEC.007`.
+
+**Matriz de Commit por Tipo de Mudança × Tipo de Arquivo:**
+
+| Tipo | Quando usar | Escopos sugeridos | Arquivos típicos | Impacto no SemVer (`semantic-release`) |
+| --- | --- | --- | --- | --- |
+| `feat` | Nova policy Rego, novo domínio, novo workflow funcional ou nova capacidade no `Makefile`/runner | `hcl`, `storage`, `network`, `database`, `k8s`, `vm`, `lb`, `cr`, `security`, `ci` | `policy/rego/**/*.rego`, `.github/workflows/*.yaml`, `Makefile`, `test/run_tests.sh` | **MINOR** (`0.x.0` → `0.x+1.0`) |
+| `fix` | Correção de bug, bypass, falso positivo/negativo em policy, compatibilidade de parser/provider ou bug em script/CI | `hcl`, `storage`, `network`, `security`, `vm`, `k8s`, `compat`, `docs`, `ci` | `policy/rego/**/*.rego`, `scripts/*.py`, `.github/workflows/*.yaml`, `.releaserc.json` | **PATCH** (`0.x.y` → `0.x.y+1`) |
+| `feat!` / `fix!` *(ou `BREAKING CHANGE:`)* | Quebra de contrato (ex.: mudança de enforcement bloqueante, remoção/renomeação de regra, exigência mínima incompatível de Conftest/OPA) | qualquer escopo acima | `policy/rego/**/*.rego`, `Makefile` | **MAJOR** (`1.0.0` → `2.0.0`) |
+| `refactor` | Reestruturação interna sem mudar comportamento observável (ex.: extração de `hcl_helpers.rego`, descoberta dinâmica de policies) | `hcl`, `mgc`, `ci` | `policy/rego/hcl/*_helpers.rego`, `policy/rego/**/*.rego`, `Makefile`, `test/run_tests.sh` | Nenhum (não dispara release) |
+| `test` | Adição ou ampliação de testes unitários OPA, fixtures HCL2/Terraform ou elevação de gate de cobertura | `hcl`, `mgc`, `cases`, `ci` | `policy/rego/**/*_test.rego`, `test/cases/**/*.tf`, `examples/**/*.tf` | Nenhum |
+| `docs` | Regeneração de `docs/policies/*.md`, atualizações de `README.md`, `CHANGELOG.md`, `SECURITY.md`, `CODEOWNERS`, `rule-as-code.md`, `mkdocs.yml` | `hcl`, `docs`, `governance`, `changelog` | `docs/**/*.md`, `*.md`, `CODEOWNERS`, `mkdocs.yml` | Nenhum |
+| `ci` | Ajustes exclusivos em pipelines GitHub Actions, pinagem de SHAs, Dependabot ou workflows de automação | `ci`, `workflows` | `.github/workflows/*.y*ml`, `.github/dependabot.yml` | Nenhum |
+| `chore` | Manutenção de tooling, pre-commit, `.gitleaks.toml`, `.gitignore`, atualização de `CONFTEST_VERSION`/`OPA_VERSION` ou `requirements-docs.txt` | `tooling`, `deps`, `ci`, `release` | `Makefile`, `.pre-commit-config.yaml`, `.gitleaks.toml`, `.gitignore`, `requirements-docs.txt` | Nenhum |
+
+**Boas práticas de granularidade de commits:**
+- Fazer **commits atômicos por responsabilidade** (separar upgrade de tooling, refatoração de helpers, correções por policy/domínio, ampliação de testes e regeneração de docs).
+- **Nunca** misturar upgrade de versão de ferramenta (`Conftest`/`OPA`/`Terraform`) com mudanças funcionais de regras no mesmo commit.
+- Cada commit deve deixar o repositório compilável e com `make validate-rego` / `make validate-hcl` verdes sempre que possível.
+
+### 7.2 Docs-as-Code, Versionamento e Releases
 - **Docs-as-Code:** sempre que alterar `__rego_metadata__` em qualquer `.rego`, executar:
   ```bash
   python3 scripts/generate_docs.py
   make docs-build
   ```
   O CI rejeitará qualquer PR onde `docs/` esteja dessincronizado (`git diff --exit-code docs/`) ou onde `mkdocs build --strict` falhe.
-- **Conventional Commits:** obrigatório em commits e títulos de PR (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `ci:`, `chore:`, `build:`), validado por `pr-validate.yaml` e consumido pelo `semantic-release` (`.releaserc.json` com guarda de CI ativa — nunca definir `"ci": false`).
-- **Manutenção de Governança:** manter `SECURITY.md` (versões suportadas), `CODEOWNERS`, `README.md` e `CHANGELOG.md` sincronizados a cada release minor/major.
+- **Releases automatizadas (`semantic-release`):** manter `.releaserc.json` com guarda de CI ativa (nunca definir `"ci": false`).
+- **Manutenção de Governança:** manter `SECURITY.md` (versões suportadas), `CODEOWNERS`, `README.md`, `rule-as-code.md` e `CHANGELOG.md` sincronizados a cada release minor/major.
 - **Critérios para promoção à `v1.0.0`:**
   1. Ciclo de validação real da `v0.5.0` em repositórios Terraform de produção;
   2. Decisão definitiva e documentada sobre o contrato `LOW` (`deny` vs. `warn`) entre Camada 1 e Camada 2;
