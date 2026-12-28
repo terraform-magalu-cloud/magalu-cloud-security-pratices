@@ -101,11 +101,21 @@ validate-rego: opa-check fmt-check test-unit ## Run offline Rego validation pipe
 	@echo "All Rego validations passed successfully!"
 
 EXAMPLE ?= examples/compliant
+MOCK_API_KEY ?= 00000000-0000-4000-8000-000000000000
+MOCK_KEY_PAIR_ID ?= 00000000-0000-4000-8000-000000000001
+MOCK_KEY_PAIR_SECRET ?= 00000000-0000-4000-8000-000000000002
+MOCK_DB_PASSWORD ?= ChangeMeStrongPassword123!
 
 .PHONY: plan-example
 plan-example: ## Generate Terraform tfplan.json for an example (usage: make plan-example EXAMPLE=examples/compliant)
 	@echo "==> Generating Terraform plan in $(EXAMPLE)..."
-	@cd $(EXAMPLE) && terraform init -input=false && terraform plan -input=false -out=tfplan.binary && terraform show -json tfplan.binary > tfplan.json
+	@cd $(EXAMPLE) && terraform init -input=false && \
+		TF_VAR_api_key="$${TF_VAR_api_key:-$(MOCK_API_KEY)}" \
+		TF_VAR_key_pair_id="$${TF_VAR_key_pair_id:-$(MOCK_KEY_PAIR_ID)}" \
+		TF_VAR_key_pair_secret="$${TF_VAR_key_pair_secret:-$(MOCK_KEY_PAIR_SECRET)}" \
+		TF_VAR_db_password="$${TF_VAR_db_password:-$(MOCK_DB_PASSWORD)}" \
+		terraform plan -input=false -out=tfplan.binary && \
+		terraform show -json tfplan.binary > tfplan.json
 	@echo "Generated $(EXAMPLE)/tfplan.json"
 
 .PHONY: test-example
