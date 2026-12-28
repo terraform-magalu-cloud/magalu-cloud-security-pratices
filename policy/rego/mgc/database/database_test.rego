@@ -186,3 +186,55 @@ test_db_008_fail_deletion_protected_false if {
 	some msg in msgs
 	contains(msg, "[MGC.DB.008][MEDIUM]")
 }
+
+test_db_005_007_fail_after_unknown_when_omitted_in_config if {
+	msgs := deny with input as {
+		"resource_changes": [{
+			"address": "mgc_dbaas_instances.fail",
+			"type": "mgc_dbaas_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {"backup_retention_days": 7},
+				"after_unknown": {
+					"backup_start_at": true,
+					"parameter_group": true,
+				},
+			},
+		}],
+		"configuration": {"root_module": {"resources": [{
+			"address": "mgc_dbaas_instances.fail",
+			"type": "mgc_dbaas_instances",
+			"expressions": {"backup_retention_days": {"constant_value": 7}},
+		}]}},
+	}
+	some m5 in msgs
+	contains(m5, "[MGC.DB.005][LOW]")
+	some m7 in msgs
+	contains(m7, "[MGC.DB.007][LOW]")
+}
+
+test_db_005_007_pass_after_unknown_when_referenced_in_config if {
+	msgs := deny with input as {
+		"resource_changes": [{
+			"address": "module.dbaas.mgc_dbaas_instances.this[0]",
+			"type": "mgc_dbaas_instances",
+			"change": {
+				"actions": ["create"],
+				"after": {"backup_retention_days": 14},
+				"after_unknown": {
+					"backup_start_at": true,
+					"parameter_group": true,
+				},
+			},
+		}],
+		"configuration": {"root_module": {"module_calls": {"dbaas": {"module": {"resources": [{
+			"address": "mgc_dbaas_instances.this",
+			"type": "mgc_dbaas_instances",
+			"expressions": {
+				"backup_start_at": {"references": ["var.backup_start_at"]},
+				"parameter_group": {"references": ["mgc_dbaas_parameter_groups.this.id"]},
+			},
+		}]}}}}},
+	}
+	count(msgs) == 0
+}
