@@ -73,7 +73,8 @@ jobs:
 
           if release:
               tag = release.get("tag_name") or tag_input or "v1.0.0"
-              html_url = release.get("html_url") or f"{repo_url}/releases/tag/{tag}"
+              safe_tag_url = urllib.parse.quote(tag, safe="")
+              html_url = release.get("html_url") or f"{repo_url}/releases/tag/{safe_tag_url}"
               author_info = release.get("author") or {}
               author_name = author_info.get("login") or ""
               author_url = author_info.get("html_url") or (f"https://github.com/{author_name}" if author_name else "")
@@ -84,6 +85,45 @@ jobs:
               author_name = ""
               author_url = ""
               raw_body = ""
+
+          # When triggered by workflow_run, avoid re-notifying an old release if no new release was published
+          should_notify = True
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          if event_name == "workflow_run":
+              wf_run = event_data.get("workflow_run") or {}
+              head_sha = wf_run.get("head_sha") or ""
+              if not release:
+                  should_notify = False
+              elif head_sha and repo and tag:
+                  api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+                  ref_url = f"{api_base}/repos/{repo}/git/ref/tags/{urllib.parse.quote(tag, safe='')}"
+                  req = urllib.request.Request(ref_url)
+                  if token:
+                      req.add_header("Authorization", f"Bearer {token}")
+                  req.add_header("Accept", "application/vnd.github+json")
+                  req.add_header("User-Agent", "GitHubActions-Telegram")
+                  try:
+                      with urllib.request.urlopen(req, timeout=20) as resp:
+                          ref_data = json.loads(resp.read().decode("utf-8"))
+                          tag_sha = (ref_data.get("object") or {}).get("sha", "")
+                          if tag_sha and tag_sha != head_sha:
+                              # Also handle annotated tags pointing to a commit
+                              if (ref_data.get("object") or {}).get("type") == "tag":
+                                  tag_obj_url = (ref_data.get("object") or {}).get("url", "")
+                                  if tag_obj_url:
+                                      treq = urllib.request.Request(tag_obj_url)
+                                      if token:
+                                          treq.add_header("Authorization", f"Bearer {token}")
+                                      treq.add_header("Accept", "application/vnd.github+json")
+                                      treq.add_header("User-Agent", "GitHubActions-Telegram")
+                                      with urllib.request.urlopen(treq, timeout=20) as tresp:
+                                          tag_obj = json.loads(tresp.read().decode("utf-8"))
+                                          tag_sha = (tag_obj.get("object") or {}).get("sha", tag_sha)
+                              if tag_sha != head_sha:
+                                  print(f"Skipping notification: latest release tag {tag} ({tag_sha[:7]}) does not match workflow_run head_sha ({head_sha[:7]}).")
+                                  should_notify = False
+                  except Exception as e:
+                      print(f"Warning: could not verify tag SHA for workflow_run: {e}")
 
           SECTION_LABELS = {
               "features": "✨ <b>Novidades</b>",
@@ -248,7 +288,8 @@ jobs:
               if truncated:
                   while selected and selected[-1] == "":
                       selected.pop()
-                  selected.append("")
+                  if selected:
+                      selected.append("")
                   selected.append("<i>… veja o restante na release completa.</i>")
 
               rendered = "\n".join(selected)
@@ -267,7 +308,7 @@ jobs:
                   f'👤 <b>Autor:</b> <a href="{esc_attr(author_url)}">{esc_text(author_name)}</a>'
               )
 
-          docs_url = f"https://{repo.split('/')[0]}.github.io/{repo_name}/" if "/" in repo else ""
+          docs_url = f"https://{repo.split('/')[0].lower()}.github.io/{repo_name}/" if "/" in repo else ""
           footer_links = [f'🔗 <a href="{esc_attr(html_url)}">Ver release completa</a>']
           if docs_url:
               footer_links.append(f'📖 <a href="{esc_attr(docs_url)}">Documentação</a>')
@@ -285,6 +326,7 @@ jobs:
               clean_url = re.sub(r"[\r\n]+", "", html_url)
               delimiter = f"EOF_TELEGRAM_{secrets.token_hex(16)}"
               with open(output_path, "a", encoding="utf-8") as f:
+                  f.write(f"should_notify={'true' if should_notify else 'false'}\n")
                   f.write(f"tag={clean_tag}\n")
                   f.write(f"html_url={clean_url}\n")
                   f.write(f"message<<{delimiter}\n{message}\n{delimiter}\n")
@@ -294,6 +336,7 @@ jobs:
           INPUT_TAG: ${{ github.event.inputs.tag }}
 
       - name: Notify Telegram
+        if: steps.prep.outputs.should_notify == 'true'
         uses: appleboy/telegram-action@v1.0.1
         with:
           to: ${{ secrets.TELEGRAM_TO }}

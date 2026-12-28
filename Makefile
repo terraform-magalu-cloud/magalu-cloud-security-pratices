@@ -76,7 +76,7 @@ validate-examples: opa-check ## Generate real Terraform plans and validate both 
 			echo "OK: Non-compliant example triggered policy violations as expected."; \
 		fi; \
 	else \
-		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/non-compliant/tfplan.json 'data.main.deny'); \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/non-compliant/tfplan.json 'data.main.deny') || exit 1; \
 		echo "$$out"; \
 		[ "$$out" != "[]" ] || { echo "ERROR: Expected violations in non-compliant example, but got 0!"; exit 1; }; \
 		echo "OK: Non-compliant example triggered policy violations as expected."; \
@@ -164,7 +164,7 @@ validate-modules-examples: opa-check ## Generate plans and validate both org-mod
 			echo "OK: modules-non-compliant example triggered policy violations as expected."; \
 		fi; \
 	else \
-		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/modules-non-compliant/tfplan.json 'data.main.deny'); \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/modules-non-compliant/tfplan.json 'data.main.deny') || exit 1; \
 		echo "$$out"; \
 		[ "$$out" != "[]" ] || { echo "ERROR: Expected violations in modules-non-compliant example, but got 0!"; exit 1; }; \
 		echo "OK: modules-non-compliant example triggered policy violations as expected."; \
