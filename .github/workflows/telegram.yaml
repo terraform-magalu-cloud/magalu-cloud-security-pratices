@@ -34,6 +34,8 @@ jobs:
           import json
           import os
           import re
+          import secrets
+          import urllib.parse
           import urllib.request
 
           token = os.environ.get("GITHUB_TOKEN", "")
@@ -53,7 +55,8 @@ jobs:
           if not release and repo:
               api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com")
               if tag_input and tag_input != "latest":
-                  url = f"{api_base}/repos/{repo}/releases/tags/{tag_input}"
+                  safe_tag = urllib.parse.quote(tag_input, safe="")
+                  url = f"{api_base}/repos/{repo}/releases/tags/{safe_tag}"
               else:
                   url = f"{api_base}/repos/{repo}/releases/latest"
 
@@ -201,7 +204,7 @@ jobs:
                   m_head = re.match(r"^#{2,4}\s+(.+)$", stripped)
                   if m_head:
                       heading = m_head.group(1).strip()
-                      label = SECTION_LABELS.get(heading.lower(), f"📌 <b>{esc_text(heading)}</b>")
+                      label = SECTION_LABELS.get(heading.lower(), f"📌 <b>{format_inline(heading)}</b>")
                       if out_lines and out_lines[-1] != "":
                           out_lines.append("")
                       out_lines.append(label)
@@ -248,7 +251,8 @@ jobs:
                   selected.append("")
                   selected.append("<i>… veja o restante na release completa.</i>")
 
-              return "\n".join(selected), len(selected)
+              rendered = "\n".join(selected)
+              return rendered, rendered.count("\n") + 1
 
           notes_html, notes_line_count = markdown_to_telegram_html(raw_body)
           quote_open = "<blockquote expandable>" if notes_line_count > 8 else "<blockquote>"
@@ -277,10 +281,13 @@ jobs:
 
           output_path = os.environ.get("GITHUB_OUTPUT")
           if output_path:
+              clean_tag = re.sub(r"[\r\n]+", "", tag)
+              clean_url = re.sub(r"[\r\n]+", "", html_url)
+              delimiter = f"EOF_TELEGRAM_{secrets.token_hex(16)}"
               with open(output_path, "a", encoding="utf-8") as f:
-                  f.write(f"tag={tag}\n")
-                  f.write(f"html_url={html_url}\n")
-                  f.write("message<<EOF_TELEGRAM_MSG\n" + message + "\nEOF_TELEGRAM_MSG\n")
+                  f.write(f"tag={clean_tag}\n")
+                  f.write(f"html_url={clean_url}\n")
+                  f.write(f"message<<{delimiter}\n{message}\n{delimiter}\n")
           PY
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -42,7 +42,7 @@ test-unit: ## Run fast offline OPA unit tests for all Rego policies
 .PHONY: test-domain
 test-domain: ## Run OPA unit tests for one domain (usage: make test-domain DOMAIN=storage)
 	@if [ -z "$(DOMAIN)" ]; then \
-		echo "Usage: make test-domain DOMAIN=<container_registry|database|kubernetes|loadbalancer|network|storage|vm>"; \
+		echo "Usage: make test-domain DOMAIN=<container_registry|database|kubernetes|loadbalancer|network|security|storage|vm>"; \
 		exit 1; \
 	fi
 	@$(OPA) test -v $(POLICY_DIR)/$(DOMAIN)/
@@ -109,7 +109,7 @@ MOCK_DB_PASSWORD ?= ChangeMeStrongPassword123!
 .PHONY: plan-example
 plan-example: ## Generate Terraform tfplan.json for an example (usage: make plan-example EXAMPLE=examples/compliant)
 	@echo "==> Generating Terraform plan in $(EXAMPLE)..."
-	@cd $(EXAMPLE) && terraform init -input=false && \
+	@cd "$(EXAMPLE)" && terraform init -input=false && \
 		TF_VAR_api_key="$${TF_VAR_api_key:-$(MOCK_API_KEY)}" \
 		TF_VAR_key_pair_id="$${TF_VAR_key_pair_id:-$(MOCK_KEY_PAIR_ID)}" \
 		TF_VAR_key_pair_secret="$${TF_VAR_key_pair_secret:-$(MOCK_KEY_PAIR_SECRET)}" \
@@ -121,7 +121,7 @@ plan-example: ## Generate Terraform tfplan.json for an example (usage: make plan
 .PHONY: test-example
 test-example: plan-example ## Generate Terraform plan and validate with Rego policies (usage: make test-example EXAMPLE=examples/compliant)
 	@echo "==> Validating $(EXAMPLE)/tfplan.json against all Rego policies..."
-	@$(MAKE) validate-plan PLAN=$(EXAMPLE)/tfplan.json
+	@$(MAKE) validate-plan PLAN="$(EXAMPLE)/tfplan.json"
 
 .PHONY: test-example-compliant
 test-example-compliant: ## Run terraform plan + Rego validation on examples/compliant
