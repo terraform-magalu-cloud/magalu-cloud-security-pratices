@@ -8,28 +8,28 @@ terraform {
 }
 
 provider "mgc" {
-api_key = var.api_key
-region = var.region
+  api_key = var.api_key
+  region  = var.region
 }
 
 variable "api_key" {
-    description = "API Key para autenticação no Magalu Cloud"
-    type = string
-    default = ""
+  description = "API Key para autenticação no Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 variable "region" {
-    description = "Região do Magalu Cloud"
-    type = string
-    default = ""
+  description = "Região do Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 resource "mgc_lbaas_network" "lb_fail" {
-  name       = "lb-fail"
-  type       = "proxy"
-  visibility = "external"
-  vpc_id     = "vpc-123"
-  listeners  = []
-  backends   = []
-  # public_ip_id is missing # FAIL
+  name         = "lb-fail"
+  type         = "proxy"
+  visibility   = "external"
+  vpc_id       = "vpc-123"
+  public_ip_id = " " # FAIL (whitespace-only passes provider empty check, caught by Rego)
+  listeners    = []
+  backends     = []
 }

@@ -9,6 +9,17 @@ PASS_COUNT=0
 FAIL_COUNT=0
 TOTAL_SCENARIOS=0
 
+# Defaults mockados (UUIDv4 válidos para provider MagaluCloud/mgc >= 0.56.0)
+export MGC_API_KEY="${MGC_API_KEY:-00000000-0000-4000-8000-000000000000}"
+export MGC_REGION="${MGC_REGION:-br-ne1}"
+export MGC_OBJ_KEY_ID="${MGC_OBJ_KEY_ID:-00000000-0000-4000-8000-000000000001}"
+export MGC_OBJ_KEY_SECRET="${MGC_OBJ_KEY_SECRET:-00000000-0000-4000-8000-000000000002}"
+export TF_VAR_api_key="${TF_VAR_api_key:-$MGC_API_KEY}"
+export TF_VAR_region="${TF_VAR_region:-$MGC_REGION}"
+export TF_VAR_key_pair_id="${TF_VAR_key_pair_id:-$MGC_OBJ_KEY_ID}"
+export TF_VAR_key_pair_secret="${TF_VAR_key_pair_secret:-$MGC_OBJ_KEY_SECRET}"
+export TF_VAR_db_password="${TF_VAR_db_password:-MockStrongPass123!}"
+
 # --- MAPA DE POLÍTICAS (Estrutura Plana) ---
 # Mapeia o ID da Política para o nome do arquivo .rego
 declare -A POLICY_MAP
@@ -57,6 +68,12 @@ POLICY_MAP=(
     ["MGC.NET.016"]="network/mgc_network_ensure_interface_has_subnet.rego"
     ["MGC.NET.017"]="network/mgc_network_ensure_nat_gateway_description.rego"
     ["MGC.NET.018"]="network/mgc_network_ensure_subnetpool_description.rego"
+
+    ["MGC.SEC.001"]="security/mgc_sec_ensure_sensitive_variable_flag.rego"
+    ["MGC.SEC.002"]="security/mgc_sec_disallow_sensitive_variable_default.rego"
+    ["MGC.SEC.003"]="security/mgc_sec_ensure_sensitive_output_flag.rego"
+    ["MGC.SEC.004"]="security/mgc_sec_disallow_hardcoded_secrets_user_data.rego"
+    ["MGC.SEC.005"]="security/mgc_sec_enforce_sensitive_local_file.rego"
 
     ["MGC.STORAGE.001"]="storage/mgc_storage_enforce_volume_encryption.rego"
     ["MGC.STORAGE.002"]="storage/mgc_storage_ensure_minimum_retention.rego"
@@ -116,8 +133,10 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
         if [ -d "${FAIL_DIR}" ]; then
             ((TOTAL_SCENARIOS++))
             echo "  ├─ Running FAIL case (expected to fail)..."
-            if ! ( cd "${FAIL_DIR}" && terraform init -upgrade > /dev/null 2>&1 && terraform plan -out=tfplan.binary > /dev/null 2>&1 && terraform show -json tfplan.binary > tfplan.json ) &> /dev/null; then
+            tf_err=""
+            if ! tf_err=$( ( cd "${FAIL_DIR}" && terraform init -upgrade -input=false -no-color >/dev/null && terraform plan -input=false -no-color -out=tfplan.binary >/dev/null && terraform show -json tfplan.binary > tfplan.json ) 2>&1 ); then
                 echo -e "  │  └─ ${RED}[ERROR]${NC} Failed to generate tfplan.json for FAIL case."
+                echo "${tf_err}" | grep -E "Error:|on main\.tf" | head -n 4 | sed 's/^/  │        /'
                 ((FAIL_COUNT++))
             elif ! conftest test "${FAIL_DIR}/tfplan.json" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
                 echo -e "  │  └─ ${GREEN}[PASS]${NC} Policy correctly failed as expected."
@@ -133,8 +152,10 @@ for policy_dir in "${TEST_CASES_DIR}"/*; do
         if [ -d "${PASS_DIR}" ]; then
             ((TOTAL_SCENARIOS++))
             echo "  └─ Running PASS case (expected to pass)..."
-            if ! ( cd "${PASS_DIR}" && terraform init -upgrade > /dev/null 2>&1 && terraform plan -out=tfplan.binary > /dev/null 2>&1 && terraform show -json tfplan.binary > tfplan.json ) &> /dev/null; then
+            tf_err=""
+            if ! tf_err=$( ( cd "${PASS_DIR}" && terraform init -upgrade -input=false -no-color >/dev/null && terraform plan -input=false -no-color -out=tfplan.binary >/dev/null && terraform show -json tfplan.binary > tfplan.json ) 2>&1 ); then
                 echo -e "     └─ ${RED}[ERROR]${NC} Failed to generate tfplan.json for PASS case."
+                echo "${tf_err}" | grep -E "Error:|on main\.tf" | head -n 4 | sed 's/^/           /'
                 ((FAIL_COUNT++))
             elif conftest test "${PASS_DIR}/tfplan.json" --policy "${POLICY_FILE}" > /dev/null 2>&1; then
                 echo -e "     └─ ${GREEN}[PASS]${NC} Policy correctly passed as expected."

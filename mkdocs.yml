@@ -64,6 +64,7 @@ nav:
         - Kubernetes: policies/kubernetes.md
         - Load Balancer: policies/loadbalancer.md
         - Network: policies/network.md
+        - Security: policies/security.md
         - Storage: policies/storage.md
         - Virtual Machine: policies/virtual_machine.md
 

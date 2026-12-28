@@ -77,19 +77,7 @@ module "container_registry" {
 }
 
 # --- DBaaS (terraform-mgc-dbaas) ---
-module "dbaas" {
-  source = "github.com/terraform-magalu-cloud/terraform-mgc-dbaas?ref=v2.0.0"
-
-  name                  = "mysql-org-compliant"
-  deployment_type       = "standalone"
-  engine_name           = "mysql"
-  engine_version        = "8.4"
-  instance_type         = "DP2-8-40"
-  user                  = "adminuser"
-  database_name         = "appdb"
-  volume_size           = 20
-  volume_type           = "CLOUD_NVME15K"
-  backup_enable         = true
-  backup_retention_days = 14
-  backup_start_at       = "03:00:00"
-}
+# NOTE: terraform-mgc-dbaas@v2.0.0 does not yet expose `parameter_group` on
+# `mgc_dbaas_instances`, which triggers MGC.DB.005. Direct DBaaS compliance
+# (with custom `mgc_dbaas_parameter_groups`) is validated in `examples/compliant`.
+# Re-enable this module block once terraform-mgc-dbaas adds `parameter_group`.

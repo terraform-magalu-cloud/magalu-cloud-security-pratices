@@ -29,17 +29,25 @@ jobs:
       - name: Prepare Release Info
         id: prep
         run: |
-          python3 -c '
-          import os, json, urllib.request, html
+          python3 - <<'PY'
+          import html
+          import json
+          import os
+          import re
+          import secrets
+          import urllib.parse
+          import urllib.request
 
           token = os.environ.get("GITHUB_TOKEN", "")
           repo = os.environ.get("GITHUB_REPOSITORY", "")
+          repo_name = repo.split("/")[-1] if "/" in repo else (repo or "repository")
+          repo_url = f"https://github.com/{repo}" if repo else "https://github.com"
           tag_input = os.environ.get("INPUT_TAG", "").strip()
 
           event_path = os.environ.get("GITHUB_EVENT_PATH")
           event_data = {}
           if event_path and os.path.exists(event_path):
-              with open(event_path) as f:
+              with open(event_path, encoding="utf-8") as f:
                   event_data = json.load(f)
 
           release = event_data.get("release")
@@ -47,7 +55,8 @@ jobs:
           if not release and repo:
               api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com")
               if tag_input and tag_input != "latest":
-                  url = f"{api_base}/repos/{repo}/releases/tags/{tag_input}"
+                  safe_tag = urllib.parse.quote(tag_input, safe="")
+                  url = f"{api_base}/repos/{repo}/releases/tags/{safe_tag}"
               else:
                   url = f"{api_base}/repos/{repo}/releases/latest"
 
@@ -57,57 +66,281 @@ jobs:
               req.add_header("Accept", "application/vnd.github+json")
               req.add_header("User-Agent", "GitHubActions-Telegram")
               try:
-                  with urllib.request.urlopen(req) as resp:
-                      release = json.loads(resp.read().decode())
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      release = json.loads(resp.read().decode("utf-8"))
               except Exception as e:
                   print(f"Warning: could not fetch release from API: {e}")
 
           if release:
               tag = release.get("tag_name") or tag_input or "v1.0.0"
-              html_url = release.get("html_url") or f"https://github.com/{repo}/releases/tag/{tag}"
+              safe_tag_url = urllib.parse.quote(tag, safe="")
+              html_url = release.get("html_url") or f"{repo_url}/releases/tag/{safe_tag_url}"
               author_info = release.get("author") or {}
-              author_name = author_info.get("login") or os.environ.get("GITHUB_ACTOR", "github-actions")
-              author_url = author_info.get("html_url") or f"https://github.com/{author_name}"
+              author_name = author_info.get("login") or ""
+              author_url = author_info.get("html_url") or (f"https://github.com/{author_name}" if author_name else "")
               raw_body = (release.get("body") or "").strip()
           else:
               tag = tag_input or "v1.0.0"
-              html_url = f"https://github.com/{repo}/releases"
-              author_name = os.environ.get("GITHUB_ACTOR", "github-actions")
-              author_url = f"https://github.com/{author_name}"
-              raw_body = "Nenhuma nota encontrada."
+              html_url = f"{repo_url}/releases"
+              author_name = ""
+              author_url = ""
+              raw_body = ""
 
-          escaped = html.escape(raw_body) if raw_body else "Sem notas de release informadas."
-          if len(escaped) > 1500:
-              escaped = escaped[:1500].rsplit("\n", 1)[0] + "\n\n<i>... e mais no link abaixo.</i>"
+          # When triggered by workflow_run, avoid re-notifying an old release if no new release was published
+          should_notify = True
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          if event_name == "workflow_run":
+              wf_run = event_data.get("workflow_run") or {}
+              head_sha = wf_run.get("head_sha") or ""
+              if not release:
+                  should_notify = False
+              elif head_sha and repo and tag:
+                  api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+                  ref_url = f"{api_base}/repos/{repo}/git/ref/tags/{urllib.parse.quote(tag, safe='')}"
+                  req = urllib.request.Request(ref_url)
+                  if token:
+                      req.add_header("Authorization", f"Bearer {token}")
+                  req.add_header("Accept", "application/vnd.github+json")
+                  req.add_header("User-Agent", "GitHubActions-Telegram")
+                  try:
+                      with urllib.request.urlopen(req, timeout=20) as resp:
+                          ref_data = json.loads(resp.read().decode("utf-8"))
+                          tag_sha = (ref_data.get("object") or {}).get("sha", "")
+                          if tag_sha and tag_sha != head_sha:
+                              # Also handle annotated tags pointing to a commit
+                              if (ref_data.get("object") or {}).get("type") == "tag":
+                                  tag_obj_url = (ref_data.get("object") or {}).get("url", "")
+                                  if tag_obj_url:
+                                      treq = urllib.request.Request(tag_obj_url)
+                                      if token:
+                                          treq.add_header("Authorization", f"Bearer {token}")
+                                      treq.add_header("Accept", "application/vnd.github+json")
+                                      treq.add_header("User-Agent", "GitHubActions-Telegram")
+                                      with urllib.request.urlopen(treq, timeout=20) as tresp:
+                                          tag_obj = json.loads(tresp.read().decode("utf-8"))
+                                          tag_sha = (tag_obj.get("object") or {}).get("sha", tag_sha)
+                              if tag_sha != head_sha:
+                                  print(f"Skipping notification: latest release tag {tag} ({tag_sha[:7]}) does not match workflow_run head_sha ({head_sha[:7]}).")
+                                  should_notify = False
+                  except Exception as e:
+                      print(f"Warning: could not verify tag SHA for workflow_run: {e}")
+
+          SECTION_LABELS = {
+              "features": "✨ <b>Novidades</b>",
+              "bug fixes": "🐛 <b>Correções</b>",
+              "performance improvements": "⚡ <b>Performance</b>",
+              "refactoring": "♻️ <b>Melhorias</b>",
+              "code refactoring": "♻️ <b>Melhorias</b>",
+              "documentation": "📚 <b>Documentação</b>",
+              "breaking changes": "⚠️ <b>Breaking Changes</b>",
+          }
+
+          def esc_text(s: str) -> str:
+              return html.escape(s, quote=False)
+
+          def esc_attr(s: str) -> str:
+              return html.escape(s, quote=True)
+
+          def format_inline(text: str) -> str:
+              placeholders = []
+
+              def save(rendered: str) -> str:
+                  idx = len(placeholders)
+                  placeholders.append(rendered)
+                  return f"\x00PH{idx}\x00"
+
+              # Inline code spans first (no nested markdown inside code)
+              text = re.sub(
+                  r"`([^`]+)`",
+                  lambda m: save(f"<code>{esc_text(m.group(1))}</code>"),
+                  text,
+              )
+
+              # Commit links in parentheses: ([abc1234](https://.../commit/...))
+              text = re.sub(
+                  r"\(\[([0-9a-f]{7,12})\]\((https?://[^)\s]+)\)\)",
+                  lambda m: save(f'(<a href="{esc_attr(m.group(2))}">{esc_text(m.group(1))}</a>)'),
+                  text,
+              )
+
+              # Standard markdown links: [text](url)
+              text = re.sub(
+                  r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+                  lambda m: save(f'<a href="{esc_attr(m.group(2))}">{esc_text(m.group(1))}</a>'),
+                  text,
+              )
+
+              # Bold: **text**
+              text = re.sub(
+                  r"\*\*([^*]+)\*\*",
+                  lambda m: save(f"<b>{esc_text(m.group(1))}</b>"),
+                  text,
+              )
+
+              # Strikethrough: ~~text~~
+              text = re.sub(
+                  r"~~([^~]+)~~",
+                  lambda m: save(f"<s>{esc_text(m.group(1))}</s>"),
+                  text,
+              )
+
+              # Italic: *text* (single asterisk, not inside words)
+              text = re.sub(
+                  r"(?<!\w)\*([^*\n]+)\*(?!\w)",
+                  lambda m: save(f"<i>{esc_text(m.group(1))}</i>"),
+                  text,
+              )
+
+              escaped = esc_text(text)
+              for idx in range(len(placeholders) - 1, -1, -1):
+                  escaped = escaped.replace(f"\x00PH{idx}\x00", placeholders[idx])
+              return escaped
+
+          def markdown_to_telegram_html(body: str, max_chars: int = 1800) -> tuple[str, int]:
+              if not body:
+                  return "Sem notas de release informadas.", 1
+
+              out_lines = []
+              in_code = False
+              code_lang = ""
+              code_buf = []
+
+              for raw_line in body.splitlines():
+                  line = raw_line.rstrip()
+                  stripped = line.strip()
+
+                  # Fenced code blocks
+                  m_fence = re.match(r"^```([a-zA-Z0-9_+-]*)\s*$", stripped)
+                  if m_fence:
+                      if not in_code:
+                          in_code = True
+                          code_lang = m_fence.group(1)
+                          code_buf = []
+                      else:
+                          code_body = esc_text("\n".join(code_buf))
+                          if code_lang:
+                              out_lines.append(f'<pre><code class="language-{esc_attr(code_lang)}">{code_body}</code></pre>')
+                          else:
+                              out_lines.append(f"<pre><code>{code_body}</code></pre>")
+                          in_code = False
+                          code_lang = ""
+                          code_buf = []
+                      continue
+
+                  if in_code:
+                      code_buf.append(raw_line)
+                      continue
+
+                  if not stripped:
+                      if out_lines and out_lines[-1] != "":
+                          out_lines.append("")
+                      continue
+
+                  # Skip redundant release version heading (e.g. "## [0.3.0](...) (2026-12-27)")
+                  if re.match(r"^#{1,2}\s+\[?v?\d+\.\d+\.\d+", stripped):
+                      continue
+
+                  # Section headings (### Features, ### Bug Fixes, etc.)
+                  m_head = re.match(r"^#{2,4}\s+(.+)$", stripped)
+                  if m_head:
+                      heading = m_head.group(1).strip()
+                      label = SECTION_LABELS.get(heading.lower(), f"📌 <b>{format_inline(heading)}</b>")
+                      if out_lines and out_lines[-1] != "":
+                          out_lines.append("")
+                      out_lines.append(label)
+                      continue
+
+                  # Sub-bullets
+                  m_sub = re.match(r"^(\s{2,})[*-]\s+(.+)$", line)
+                  if m_sub:
+                      out_lines.append(f"  ◦ {format_inline(m_sub.group(2))}")
+                      continue
+
+                  # Top-level bullets
+                  m_item = re.match(r"^[*-]\s+(.+)$", stripped)
+                  if m_item:
+                      out_lines.append(f"• {format_inline(m_item.group(1))}")
+                      continue
+
+                  out_lines.append(format_inline(stripped))
+
+              if in_code and code_buf:
+                  code_body = esc_text("\n".join(code_buf))
+                  out_lines.append(f"<pre><code>{code_body}</code></pre>")
+
+              while out_lines and out_lines[-1] == "":
+                  out_lines.pop()
+
+              if not out_lines:
+                  return "Sem notas de release informadas.", 1
+
+              # Truncate safely by whole lines/blocks so HTML tags are never cut mid-tag
+              selected = []
+              total = 0
+              truncated = False
+              for line in out_lines:
+                  if total + len(line) + 1 > max_chars:
+                      truncated = True
+                      break
+                  selected.append(line)
+                  total += len(line) + 1
+
+              if truncated:
+                  while selected and selected[-1] == "":
+                      selected.pop()
+                  if selected:
+                      selected.append("")
+                  selected.append("<i>… veja o restante na release completa.</i>")
+
+              rendered = "\n".join(selected)
+              return rendered, rendered.count("\n") + 1
+
+          notes_html, notes_line_count = markdown_to_telegram_html(raw_body)
+          quote_open = "<blockquote expandable>" if notes_line_count > 8 else "<blockquote>"
+
+          # Build full Telegram message (skip noisy bot author line)
+          header_lines = [
+              f'🚀 <b>Nova Release — <a href="{esc_attr(repo_url)}">{esc_text(repo_name)}</a></b>',
+              f"🏷️ <b>Versão:</b> <code>{esc_text(tag)}</code>",
+          ]
+          if author_name and not author_name.endswith("[bot]"):
+              header_lines.append(
+                  f'👤 <b>Autor:</b> <a href="{esc_attr(author_url)}">{esc_text(author_name)}</a>'
+              )
+
+          docs_url = f"https://{repo.split('/')[0].lower()}.github.io/{repo_name}/" if "/" in repo else ""
+          footer_links = [f'🔗 <a href="{esc_attr(html_url)}">Ver release completa</a>']
+          if docs_url:
+              footer_links.append(f'📖 <a href="{esc_attr(docs_url)}">Documentação</a>')
+
+          message = (
+              "\n".join(header_lines)
+              + "\n\n📝 <b>O que há de novo:</b>\n"
+              + f"{quote_open}{notes_html}</blockquote>\n\n"
+              + "  •  ".join(footer_links)
+          )
 
           output_path = os.environ.get("GITHUB_OUTPUT")
           if output_path:
-              with open(output_path, "a") as f:
-                  f.write(f"tag={tag}\n")
-                  f.write(f"html_url={html_url}\n")
-                  f.write(f"author_name={author_name}\n")
-                  f.write(f"author_url={author_url}\n")
-                  f.write("notes<<EOF\n" + escaped + "\nEOF\n")
-          '
+              clean_tag = re.sub(r"[\r\n]+", "", tag)
+              clean_url = re.sub(r"[\r\n]+", "", html_url)
+              delimiter = f"EOF_TELEGRAM_{secrets.token_hex(16)}"
+              with open(output_path, "a", encoding="utf-8") as f:
+                  f.write(f"should_notify={'true' if should_notify else 'false'}\n")
+                  f.write(f"tag={clean_tag}\n")
+                  f.write(f"html_url={clean_url}\n")
+                  f.write(f"message<<{delimiter}\n{message}\n{delimiter}\n")
+          PY
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ github.event.inputs.tag }}
 
       - name: Notify Telegram
+        if: steps.prep.outputs.should_notify == 'true'
         uses: appleboy/telegram-action@v1.0.1
         with:
           to: ${{ secrets.TELEGRAM_TO }}
           token: ${{ secrets.TELEGRAM_TOKEN }}
           format: html
           disable_web_page_preview: true
-          message: |
-            🚀 <b>NOVA VERSÃO PUBLICADA!</b>
-
-            📦 <b>Projeto:</b> <code>${{ github.repository }}</code>
-            🏷️ <b>Versão:</b> <code>${{ steps.prep.outputs.tag }}</code>
-            👤 <b>Autor:</b> <a href="${{ steps.prep.outputs.author_url }}">${{ steps.prep.outputs.author_name }}</a>
-
-            📝 <b>O que há de novo:</b>
-            <blockquote>${{ steps.prep.outputs.notes }}</blockquote>
-
-            🔗 <a href="${{ steps.prep.outputs.html_url }}">Visualizar Release completa no GitHub</a>
+          message: ${{ steps.prep.outputs.message }}

@@ -8,20 +8,20 @@ terraform {
 }
 
 provider "mgc" {
-api_key = var.api_key
-region = var.region
+  api_key = var.api_key
+  region  = var.region
 }
 
 variable "api_key" {
-    description = "API Key para autenticação no Magalu Cloud"
-    type = string
-    default = ""
+  description = "API Key para autenticação no Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 variable "region" {
-    description = "Região do Magalu Cloud"
-    type = string
-    default = ""
+  description = "Região do Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 resource "mgc_lbaas_network" "lb_fail" {
@@ -30,11 +30,11 @@ resource "mgc_lbaas_network" "lb_fail" {
   visibility = "internal"
   vpc_id     = "vpc-123"
   listeners = [{
-    name     = "https-no-cert"
-    port     = 443
-    protocol = "tls"
-    backend_name = "be"
-    # tls_certificate_name is missing # FAIL
+    name                 = "https-no-cert"
+    port                 = 443
+    protocol             = "tls"
+    backend_name         = "be"
+    tls_certificate_name = " " # FAIL (whitespace-only passes provider empty check, caught by Rego)
   }]
   backends = []
 }

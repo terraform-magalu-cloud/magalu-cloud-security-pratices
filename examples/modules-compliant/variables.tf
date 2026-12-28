@@ -1,8 +1,7 @@
 variable "api_key" {
-  description = "API Key para autenticação na Magalu Cloud (formato UUID; pode ser mock para terraform plan)"
+  description = "API Key para autenticação na Magalu Cloud (fornecida via TF_VAR_api_key)"
   type        = string
   sensitive   = true
-  default     = "00000000-0000-4000-8000-000000000000"
 }
 
 variable "region" {
@@ -12,15 +11,13 @@ variable "region" {
 }
 
 variable "key_pair_id" {
-  description = "Key Pair ID do Object Storage (pode ser mock para terraform plan)"
+  description = "Key Pair ID do Object Storage (fornecido via TF_VAR_key_pair_id)"
   type        = string
   sensitive   = true
-  default     = "00000000-0000-4000-8000-000000000001"
 }
 
 variable "key_pair_secret" {
-  description = "Key Pair Secret do Object Storage (pode ser mock para terraform plan)"
+  description = "Key Pair Secret do Object Storage (fornecido via TF_VAR_key_pair_secret)"
   type        = string
   sensitive   = true
-  default     = "00000000-0000-4000-8000-000000000002"
 }

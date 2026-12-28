@@ -42,7 +42,7 @@ test-unit: ## Run fast offline OPA unit tests for all Rego policies
 .PHONY: test-domain
 test-domain: ## Run OPA unit tests for one domain (usage: make test-domain DOMAIN=storage)
 	@if [ -z "$(DOMAIN)" ]; then \
-		echo "Usage: make test-domain DOMAIN=<container_registry|database|kubernetes|loadbalancer|network|storage|vm>"; \
+		echo "Usage: make test-domain DOMAIN=<container_registry|database|kubernetes|loadbalancer|network|security|storage|vm>"; \
 		exit 1; \
 	fi
 	@$(OPA) test -v $(POLICY_DIR)/$(DOMAIN)/
@@ -76,7 +76,7 @@ validate-examples: opa-check ## Generate real Terraform plans and validate both 
 			echo "OK: Non-compliant example triggered policy violations as expected."; \
 		fi; \
 	else \
-		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/non-compliant/tfplan.json 'data.main.deny'); \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/non-compliant/tfplan.json 'data.main.deny') || exit 1; \
 		echo "$$out"; \
 		[ "$$out" != "[]" ] || { echo "ERROR: Expected violations in non-compliant example, but got 0!"; exit 1; }; \
 		echo "OK: Non-compliant example triggered policy violations as expected."; \
@@ -101,17 +101,27 @@ validate-rego: opa-check fmt-check test-unit ## Run offline Rego validation pipe
 	@echo "All Rego validations passed successfully!"
 
 EXAMPLE ?= examples/compliant
+MOCK_API_KEY ?= 00000000-0000-4000-8000-000000000000
+MOCK_KEY_PAIR_ID ?= 00000000-0000-4000-8000-000000000001
+MOCK_KEY_PAIR_SECRET ?= 00000000-0000-4000-8000-000000000002
+MOCK_DB_PASSWORD ?= ChangeMeStrongPassword123!
 
 .PHONY: plan-example
 plan-example: ## Generate Terraform tfplan.json for an example (usage: make plan-example EXAMPLE=examples/compliant)
 	@echo "==> Generating Terraform plan in $(EXAMPLE)..."
-	@cd $(EXAMPLE) && terraform init -input=false && terraform plan -input=false -out=tfplan.binary && terraform show -json tfplan.binary > tfplan.json
+	@cd "$(EXAMPLE)" && terraform init -input=false && \
+		TF_VAR_api_key="$${TF_VAR_api_key:-$(MOCK_API_KEY)}" \
+		TF_VAR_key_pair_id="$${TF_VAR_key_pair_id:-$(MOCK_KEY_PAIR_ID)}" \
+		TF_VAR_key_pair_secret="$${TF_VAR_key_pair_secret:-$(MOCK_KEY_PAIR_SECRET)}" \
+		TF_VAR_db_password="$${TF_VAR_db_password:-$(MOCK_DB_PASSWORD)}" \
+		terraform plan -input=false -out=tfplan.binary && \
+		terraform show -json tfplan.binary > tfplan.json
 	@echo "Generated $(EXAMPLE)/tfplan.json"
 
 .PHONY: test-example
 test-example: plan-example ## Generate Terraform plan and validate with Rego policies (usage: make test-example EXAMPLE=examples/compliant)
 	@echo "==> Validating $(EXAMPLE)/tfplan.json against all Rego policies..."
-	@$(MAKE) validate-plan PLAN=$(EXAMPLE)/tfplan.json
+	@$(MAKE) validate-plan PLAN="$(EXAMPLE)/tfplan.json"
 
 .PHONY: test-example-compliant
 test-example-compliant: ## Run terraform plan + Rego validation on examples/compliant
@@ -154,7 +164,7 @@ validate-modules-examples: opa-check ## Generate plans and validate both org-mod
 			echo "OK: modules-non-compliant example triggered policy violations as expected."; \
 		fi; \
 	else \
-		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/modules-non-compliant/tfplan.json 'data.main.deny'); \
+		out=$$($(OPA) eval --format pretty -d $(POLICY_DIR)/ -i examples/modules-non-compliant/tfplan.json 'data.main.deny') || exit 1; \
 		echo "$$out"; \
 		[ "$$out" != "[]" ] || { echo "ERROR: Expected violations in modules-non-compliant example, but got 0!"; exit 1; }; \
 		echo "OK: modules-non-compliant example triggered policy violations as expected."; \

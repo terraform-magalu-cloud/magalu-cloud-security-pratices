@@ -10,8 +10,8 @@ terraform {
 }
 
 provider "mgc" {
-  api_key = var.api_key
-  region  = var.region
+  api_key         = var.api_key
+  region          = var.region
   key_pair_id     = var.key_pair_id
   key_pair_secret = var.key_pair_secret
 }

@@ -8,20 +8,20 @@ terraform {
 }
 
 provider "mgc" {
-api_key = var.api_key
-region = var.region
+  api_key = var.api_key
+  region  = var.region
 }
 
 variable "api_key" {
-    description = "API Key para autenticação no Magalu Cloud"
-    type = string
-    default = ""
+  description = "API Key para autenticação no Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 variable "region" {
-    description = "Região do Magalu Cloud"
-    type = string
-    default = ""
+  description = "Região do Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 resource "mgc_dbaas_clusters" "db_fail" {
@@ -31,6 +31,6 @@ resource "mgc_dbaas_clusters" "db_fail" {
   instance_type  = "type"
   volume_size    = 10
   # parameter_group is missing # FAIL
-  user = "xpto"
-  password = "xpto123"
+  user     = "xpto"
+  password = "StrongPassword123!"
 }
