@@ -8,20 +8,20 @@ terraform {
 }
 
 provider "mgc" {
-api_key = var.api_key
-region = var.region
+  api_key = var.api_key
+  region  = var.region
 }
 
 variable "api_key" {
-    description = "API Key para autenticação no Magalu Cloud"
-    type = string
-    default = ""
+  description = "API Key para autenticação no Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 variable "region" {
-    description = "Região do Magalu Cloud"
-    type = string
-    default = ""
+  description = "Região do Magalu Cloud"
+  type        = string
+  default     = ""
 }
 
 # PASS (arquivo vazio)
