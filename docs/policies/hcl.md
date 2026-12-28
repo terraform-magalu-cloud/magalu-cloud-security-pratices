@@ -7,7 +7,7 @@
 **Category:** `HCL Static Analysis`
 
 **Description:**
-Recommends setting 'ephemeral = true' (Terraform 1.10+) on variables holding transient credentials (passwords, tokens, API keys, secrets) so their values are never persisted to Terraform state or plan artifacts.
+Recommends setting 'sensitive = true' (to prevent CLI/log exposure) and, where applicable on Terraform 1.10+, 'ephemeral = true' (to avoid state/plan persistence) on credential variables. Suppresses the ephemeral recommendation when the evaluated file declares Terraform < 1.10 or references the variable in non-ephemeral outputs/resources. Note: per-file static analysis cannot inspect cross-file references unless evaluated with '--combine'.
 
 **Source Code:** [mgc_sec_recommend_ephemeral_variable.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/hcl/mgc_sec_recommend_ephemeral_variable.rego)
 ---
@@ -19,7 +19,7 @@ Recommends setting 'ephemeral = true' (Terraform 1.10+) on variables holding tra
 **Category:** `HCL Static Analysis`
 
 **Description:**
-Detects hardcoded literal credentials, API keys, tokens, or private keys inside Terraform 'locals' and 'provider mgc' blocks.
+Recursively detects hardcoded literal credentials, API keys, tokens, credential URIs, or private keys inside Terraform 'locals' (including nested objects and arrays) and sensitive 'provider mgc' attributes ('api_key', 'key_pair_secret', 'object_storage.key_pair.key_secret'). Intended as a fast HCL guardrail complementary to dedicated secret scanners (e.g., Gitleaks, TruffleHog).
 
 **Source Code:** [mgc_sec_disallow_hardcoded_secrets_hcl.rego](https://github.com/terraform-magalu-cloud/magalu-cloud-security-pratices/blob/main/policy/rego/hcl/mgc_sec_disallow_hardcoded_secrets_hcl.rego)
 ---
